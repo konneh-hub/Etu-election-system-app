@@ -1,0 +1,82 @@
+name: UEMS backend checks
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: uems-backend-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: uems_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d uems_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/uems_test
+      DIRECT_URL: postgresql://postgres:postgres@localhost:5432/uems_test
+      APP_BASE_URL: http://localhost:3000
+      SMTP_HOST: localhost
+      SMTP_PORT: "587"
+      SMTP_USER: ci
+      SMTP_PASSWORD: ci-only-placeholder
+      SMTP_FROM: "UEMS CI <ci@example.invalid>"
+      TRUSTED_PROXY_COUNT: "1"
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install dependencies
+        run: npm install --no-package-lock
+
+      - name: Validate Prisma schema
+        run: npx prisma validate
+
+      - name: Generate Prisma Client
+        run: npm run db:generate
+
+      - name: Run lint
+        run: npm run lint
+
+      - name: Run TypeScript check
+        run: npx tsc --noEmit
+
+      - name: Run authentication tests
+        run: npm run test:auth
+
+      - name: Run election tests
+        run: npm run test:elections
+
+      - name: Run incident tests
+        run: npm run test:incidents
+
+      - name: Apply migrations to disposable PostgreSQL 16
+        run: npm run db:deploy
+
+      - name: Verify database integrity and least-privilege grants
+        run: npm run db:test:integrity
+
+      - name: Build production application
+        run: npm run build
