@@ -1,0 +1,1127 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../lib/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum AccountStatus {
+  PENDING
+  ACTIVE
+  REJECTED
+  SUSPENDED
+  WITHDRAWN
+  GRADUATED
+}
+
+enum ElectionCategory {
+  STUDENT
+  STAFF
+}
+
+enum ElectionStatus {
+  DRAFT
+  ANNOUNCED
+  IN_PROGRESS
+  SUSPENDED
+  CANCELLED
+  COMPLETED
+  ARCHIVED
+}
+
+enum StageCode {
+  VOTER_LIST_VERIFICATION
+  NOMINATIONS
+  VETTING
+  CANDIDATE_PUBLICATION
+  CAMPAIGN
+  SILENT_PERIOD
+  VOTING
+  COUNTING
+  RESULTS_REVIEW
+  RESULTS_PUBLICATION
+  COMPLAINTS
+  FINALIZATION
+}
+
+enum StageTransitionOutcome {
+  SUCCEEDED
+  REJECTED
+}
+
+enum NominationStatus {
+  PENDING
+  UNDER_REVIEW
+  APPROVED
+  REJECTED
+  WITHDRAWN
+  APPEALED
+}
+
+enum EndorsementStatus {
+  PENDING
+  ACCEPTED
+  REJECTED
+}
+
+enum PaymentStatus {
+  PENDING
+  PROCESSING
+  VERIFIED
+  FAILED
+  REVERSED
+  DISPUTED
+  REFUNDED
+}
+
+enum PaymentEventStatus {
+  RECEIVED
+  PROCESSED
+  REJECTED
+}
+
+enum EntitlementStatus {
+  AVAILABLE
+  SUSPENDED
+  REVOKED
+  USED
+}
+
+enum CredentialDeliveryChannel {
+  EMAIL
+  SMS
+}
+
+enum CredentialDeliveryStatus {
+  PENDING
+  SENT
+  FAILED
+}
+
+enum VotingSessionStatus {
+  ACTIVE
+  COMPLETED
+  EXPIRED
+  REVOKED
+}
+
+enum ComplaintStatus {
+  SUBMITTED
+  UNDER_REVIEW
+  AWAITING_INFORMATION
+  DECIDED
+  APPEALED
+  CLOSED
+}
+
+enum ComplaintDecision {
+  UPHELD
+  DISMISSED
+  PARTIALLY_UPHELD
+  REFERRED
+}
+
+enum ResultStatus {
+  DRAFT
+  UNDER_REVIEW
+  APPROVED
+  CERTIFIED
+  PUBLISHED
+  SUPERSEDED
+}
+
+enum NotificationChannel {
+  EMAIL
+  SMS
+  IN_APP
+}
+
+enum NotificationStatus {
+  PENDING
+  SENT
+  FAILED
+  CANCELLED
+}
+
+enum RosterImportStatus {
+  PENDING
+  VALIDATING
+  READY_FOR_REVIEW
+  APPROVED
+  COMPLETED
+  FAILED
+  REJECTED
+}
+
+model User {
+  id               String        @id @default(cuid())
+  email            String        @unique @db.VarChar(320)
+  username         String?       @unique @db.VarChar(64)
+  passwordHash     String        @map("password_hash") @db.VarChar(255)
+  status           AccountStatus @default(PENDING)
+  emailVerifiedAt  DateTime?     @map("email_verified_at") @db.Timestamptz(6)
+  approvedAt       DateTime?     @map("approved_at") @db.Timestamptz(6)
+  approvedById     String?       @map("approved_by_id")
+  lastLoginAt      DateTime?     @map("last_login_at") @db.Timestamptz(6)
+  failedLoginCount Int           @default(0) @map("failed_login_count")
+  lockedUntil      DateTime?     @map("locked_until") @db.Timestamptz(6)
+  createdAt        DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime      @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  approver                User?                         @relation("UserApproval", fields: [approvedById], references: [id], onDelete: SetNull)
+  approvedUsers           User[]                        @relation("UserApproval")
+  studentProfile          StudentProfile?
+  staffProfile            StaffProfile?
+  rosterEntry             InstitutionalRosterEntry?
+  roles                   UserRole[]
+  sessions                UserSession[]
+  emailVerificationTokens EmailVerificationToken[]
+  passwordResetTokens     PasswordResetToken[]
+  loginAttempts           LoginAttempt[]
+  electionsCreated        Election[]                    @relation("ElectionCreator")
+  electionsManaged        Election[]                    @relation("ElectionManager")
+  eligibilityRecords      ElectionVoterEligibility[]
+  snapshotEntries         VoterListSnapshotEntry[]
+  snapshotsImported       VoterListSnapshot[]           @relation("SnapshotImporter")
+  committeeAssignments    ElectionCommitteeAssignment[]
+  candidacies             Candidate[]
+  nominationsReviewed     CandidateNomination[]         @relation("NominationReviewer")
+  endorsements            CandidateEndorsement[]
+  payments                PaymentTransaction[]
+  entitlements            VotingEntitlement[]
+  participationRecords    VoterParticipation[]
+  complaintsSubmitted     Complaint[]                   @relation("ComplaintSubmitter")
+  complaintsAssigned      Complaint[]                   @relation("ComplaintAssignee")
+  complaintsDecided       Complaint[]                   @relation("ComplaintDecider")
+  complaintEvents         ComplaintEvent[]
+  notifications           Notification[]
+  auditEvents             AuditEvent[]                  @relation("AuditActor")
+  rosterImports           RosterImportJob[]             @relation("RosterImporter")
+  rosterImportsReviewed   RosterImportJob[]             @relation("RosterReviewer")
+  configurationsUpdated   SystemConfiguration[]
+  resultsPrepared         ResultVersion[]               @relation("ResultPreparer")
+  resultsReviewed         ResultVersion[]               @relation("ResultReviewer")
+  resultsCertified        ResultVersion[]               @relation("ResultCertifier")
+  resultsPublished        ResultVersion[]               @relation("ResultPublisher")
+
+  @@index([status, createdAt])
+  @@map("user_accounts")
+}
+
+model StudentProfile {
+  id                  String    @id @default(cuid())
+  userId              String    @unique @map("user_id")
+  studentId           String    @unique @map("student_id") @db.VarChar(64)
+  firstName           String    @map("first_name") @db.VarChar(100)
+  lastName            String    @map("last_name") @db.VarChar(100)
+  otherNames          String?   @map("other_names") @db.VarChar(150)
+  phoneNumber         String?   @map("phone_number") @db.VarChar(32)
+  facultyId           String?   @map("faculty_id")
+  departmentId        String?   @map("department_id")
+  program             String?   @db.VarChar(150)
+  yearOfStudy         Int?      @map("year_of_study")
+  academicStanding    Decimal?  @map("academic_standing") @db.Decimal(4, 2)
+  institutionalStatus String    @map("institutional_status") @db.VarChar(48)
+  sourceUpdatedAt     DateTime? @map("source_updated_at") @db.Timestamptz(6)
+  createdAt           DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt           DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  user       User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  faculty    Faculty?    @relation(fields: [facultyId], references: [id], onDelete: SetNull)
+  department Department? @relation(fields: [facultyId, departmentId], references: [facultyId, id], onDelete: SetNull)
+
+  @@index([facultyId, departmentId])
+  @@map("student_profiles")
+}
+
+model StaffProfile {
+  id                  String    @id @default(cuid())
+  userId              String    @unique @map("user_id")
+  staffId             String    @unique @map("staff_id") @db.VarChar(64)
+  firstName           String    @map("first_name") @db.VarChar(100)
+  lastName            String    @map("last_name") @db.VarChar(100)
+  otherNames          String?   @map("other_names") @db.VarChar(150)
+  phoneNumber         String?   @map("phone_number") @db.VarChar(32)
+  facultyId           String?   @map("faculty_id")
+  departmentId        String?   @map("department_id")
+  jobTitle            String?   @map("job_title") @db.VarChar(150)
+  institutionalStatus String    @map("institutional_status") @db.VarChar(48)
+  sourceUpdatedAt     DateTime? @map("source_updated_at") @db.Timestamptz(6)
+  createdAt           DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt           DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  user       User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  faculty    Faculty?    @relation(fields: [facultyId], references: [id], onDelete: SetNull)
+  department Department? @relation(fields: [facultyId, departmentId], references: [facultyId, id], onDelete: SetNull)
+
+  @@index([facultyId, departmentId])
+  @@map("staff_profiles")
+}
+
+model Faculty {
+  id        String   @id @default(cuid())
+  code      String   @unique @db.VarChar(32)
+  name      String   @unique @db.VarChar(160)
+  isActive  Boolean  @default(true) @map("is_active")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  departments   Department[]
+  students      StudentProfile[]
+  staff         StaffProfile[]
+  rosterEntries InstitutionalRosterEntry[]
+  roles         UserRole[]
+  positions     ElectionPosition[]
+
+  @@map("faculties")
+}
+
+model Department {
+  id        String   @id @default(cuid())
+  facultyId String   @map("faculty_id")
+  code      String   @db.VarChar(32)
+  name      String   @db.VarChar(160)
+  isActive  Boolean  @default(true) @map("is_active")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  faculty       Faculty                    @relation(fields: [facultyId], references: [id], onDelete: Restrict)
+  students      StudentProfile[]
+  staff         StaffProfile[]
+  rosterEntries InstitutionalRosterEntry[]
+  roles         UserRole[]
+  positions     ElectionPosition[]
+
+  @@unique([facultyId, code])
+  @@unique([facultyId, name])
+  @@unique([facultyId, id], map: "departments_faculty_id_id_unique")
+  @@map("departments")
+}
+
+model InstitutionalRosterEntry {
+  id                  String           @id @default(cuid())
+  category            ElectionCategory
+  institutionalId     String           @map("institutional_id") @db.VarChar(64)
+  email               String           @unique @db.VarChar(320)
+  firstName           String           @map("first_name") @db.VarChar(100)
+  lastName            String           @map("last_name") @db.VarChar(100)
+  otherNames          String?          @map("other_names") @db.VarChar(150)
+  phoneNumber         String?          @map("phone_number") @db.VarChar(32)
+  facultyId           String?          @map("faculty_id")
+  departmentId        String?          @map("department_id")
+  program             String?          @db.VarChar(150)
+  yearOfStudy         Int?             @map("year_of_study")
+  academicStanding    Decimal?         @map("academic_standing") @db.Decimal(4, 2)
+  institutionalStatus String           @map("institutional_status") @db.VarChar(48)
+  isActive            Boolean          @default(true) @map("is_active")
+  importedAt          DateTime         @default(now()) @map("imported_at") @db.Timestamptz(6)
+  userId              String?          @unique @map("user_id")
+  createdAt           DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt           DateTime         @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  faculty    Faculty?    @relation(fields: [facultyId], references: [id], onDelete: SetNull)
+  department Department? @relation(fields: [facultyId, departmentId], references: [facultyId, id], onDelete: SetNull)
+  user       User?       @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@unique([category, institutionalId])
+  @@index([category, isActive])
+  @@map("institutional_roster_entries")
+}
+
+model Role {
+  id          String   @id @default(cuid())
+  key         String   @unique @db.VarChar(64)
+  name        String   @db.VarChar(120)
+  description String?  @db.VarChar(500)
+  isSystem    Boolean  @default(false) @map("is_system")
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  permissions RolePermission[]
+  assignments UserRole[]
+
+  @@map("roles")
+}
+
+model Permission {
+  id          String   @id @default(cuid())
+  key         String   @unique @db.VarChar(100)
+  description String?  @db.VarChar(500)
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  roles RolePermission[]
+
+  @@map("permissions")
+}
+
+model RolePermission {
+  roleId       String   @map("role_id")
+  permissionId String   @map("permission_id")
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  role       Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@id([roleId, permissionId])
+  @@map("role_permissions")
+}
+
+model UserRole {
+  id           String    @id @default(cuid())
+  userId       String    @map("user_id")
+  roleId       String    @map("role_id")
+  electionId   String?   @map("election_id")
+  facultyId    String?   @map("faculty_id")
+  departmentId String?   @map("department_id")
+  assignedById String?   @map("assigned_by_id")
+  assignedAt   DateTime  @default(now()) @map("assigned_at") @db.Timestamptz(6)
+  revokedAt    DateTime? @map("revoked_at") @db.Timestamptz(6)
+
+  user       User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role       Role        @relation(fields: [roleId], references: [id], onDelete: Restrict)
+  election   Election?   @relation(fields: [electionId], references: [id], onDelete: Cascade)
+  faculty    Faculty?    @relation(fields: [facultyId], references: [id], onDelete: Cascade)
+  department Department? @relation(fields: [facultyId, departmentId], references: [facultyId, id], onDelete: Cascade)
+
+  @@unique([userId, roleId, electionId, facultyId, departmentId])
+  @@index([userId, revokedAt])
+  @@index([electionId, roleId])
+  @@map("user_roles")
+}
+
+model UserSession {
+  id          String    @id @default(cuid())
+  userId      String    @map("user_id")
+  tokenDigest String    @unique @map("token_digest") @db.VarChar(128)
+  expiresAt   DateTime  @map("expires_at") @db.Timestamptz(6)
+  lastSeenAt  DateTime  @default(now()) @map("last_seen_at") @db.Timestamptz(6)
+  revokedAt   DateTime? @map("revoked_at") @db.Timestamptz(6)
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, expiresAt])
+  @@map("user_sessions")
+}
+
+model EmailVerificationToken {
+  id          String    @id @default(cuid())
+  userId      String    @map("user_id")
+  tokenDigest String    @unique @map("token_digest") @db.VarChar(128)
+  expiresAt   DateTime  @map("expires_at") @db.Timestamptz(6)
+  consumedAt  DateTime? @map("consumed_at") @db.Timestamptz(6)
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, expiresAt])
+  @@map("email_verification_tokens")
+}
+
+model PasswordResetToken {
+  id          String    @id @default(cuid())
+  userId      String    @map("user_id")
+  tokenDigest String    @unique @map("token_digest") @db.VarChar(128)
+  expiresAt   DateTime  @map("expires_at") @db.Timestamptz(6)
+  consumedAt  DateTime? @map("consumed_at") @db.Timestamptz(6)
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, expiresAt])
+  @@map("password_reset_tokens")
+}
+
+model LoginAttempt {
+  id             String   @id @default(cuid())
+  userId         String?  @map("user_id")
+  identifierHash String   @map("identifier_hash") @db.VarChar(128)
+  sourceHash     String?  @map("source_hash") @db.VarChar(128)
+  succeeded      Boolean
+  attemptedAt    DateTime @default(now()) @map("attempted_at") @db.Timestamptz(6)
+
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([identifierHash, attemptedAt])
+  @@index([sourceHash, attemptedAt])
+  @@map("login_attempts")
+}
+
+model Election {
+  id                                 String           @id @default(cuid())
+  slug                               String           @unique @db.VarChar(120)
+  name                               String           @db.VarChar(200)
+  description                        String?          @db.Text
+  category                           ElectionCategory
+  academicYear                       String           @map("academic_year") @db.VarChar(32)
+  term                               String?          @db.VarChar(64)
+  timezone                           String           @default("Africa/Freetown") @db.VarChar(64)
+  status                             ElectionStatus   @default(DRAFT)
+  allowMultiplePositionsPerCandidate Boolean          @default(false) @map("allow_multiple_positions_per_candidate")
+  paymentRequired                    Boolean          @default(false) @map("payment_required")
+  paymentAmount                      Decimal?         @map("payment_amount") @db.Decimal(12, 2)
+  paymentCurrency                    String?          @map("payment_currency") @db.Char(3)
+  paymentProvider                    String?          @map("payment_provider") @db.VarChar(80)
+  nominationOpensAt                  DateTime?        @map("nomination_opens_at") @db.Timestamptz(6)
+  nominationClosesAt                 DateTime?        @map("nomination_closes_at") @db.Timestamptz(6)
+  campaignOpensAt                    DateTime?        @map("campaign_opens_at") @db.Timestamptz(6)
+  campaignClosesAt                   DateTime?        @map("campaign_closes_at") @db.Timestamptz(6)
+  silentPeriodStartsAt               DateTime?        @map("silent_period_starts_at") @db.Timestamptz(6)
+  votingOpensAt                      DateTime?        @map("voting_opens_at") @db.Timestamptz(6)
+  votingClosesAt                     DateTime?        @map("voting_closes_at") @db.Timestamptz(6)
+  complaintsCloseAt                  DateTime?        @map("complaints_close_at") @db.Timestamptz(6)
+  configurationFrozenAt              DateTime?        @map("configuration_frozen_at") @db.Timestamptz(6)
+  votingRules                        Json?            @map("voting_rules")
+  resultRules                        Json?            @map("result_rules")
+  createdById                        String           @map("created_by_id")
+  managerId                          String?          @map("manager_id")
+  createdAt                          DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt                          DateTime         @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  creator              User                          @relation("ElectionCreator", fields: [createdById], references: [id], onDelete: Restrict)
+  manager              User?                         @relation("ElectionManager", fields: [managerId], references: [id], onDelete: SetNull)
+  positions            ElectionPosition[]
+  candidates           Candidate[]
+  stages               ElectionStage[]
+  stageTransitions     ElectionStageTransition[]
+  voterEligibility     ElectionVoterEligibility[]
+  voterListSnapshots   VoterListSnapshot[]
+  committeeAssignments ElectionCommitteeAssignment[]
+  roles                UserRole[]
+  nominations          CandidateNomination[]
+  payments             PaymentTransaction[]
+  paymentEvents        PaymentEvent[]
+  entitlements         VotingEntitlement[]
+  votingSessions       VotingSession[]
+  participations       VoterParticipation[]
+  ballots              Ballot[]
+  receipts             VoteReceipt[]
+  resultVersions       ResultVersion[]
+  complaints           Complaint[]
+
+  @@index([category, status])
+  @@index([status, votingOpensAt, votingClosesAt])
+  @@map("elections")
+}
+
+model ElectionPosition {
+  id             String   @id @default(cuid())
+  electionId     String   @map("election_id")
+  code           String   @db.VarChar(64)
+  name           String   @db.VarChar(160)
+  description    String?  @db.Text
+  selectionLimit Int      @default(1) @map("selection_limit")
+  isRequired     Boolean  @default(true) @map("is_required")
+  facultyId      String?  @map("faculty_id")
+  departmentId   String?  @map("department_id")
+  unopposedRule  String?  @map("unopposed_rule") @db.VarChar(48)
+  displayOrder   Int      @default(0) @map("display_order")
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  election         Election              @relation(fields: [electionId], references: [id], onDelete: Cascade)
+  faculty          Faculty?              @relation(fields: [facultyId], references: [id], onDelete: SetNull)
+  department       Department?           @relation(fields: [facultyId, departmentId], references: [facultyId, id], onDelete: SetNull)
+  nominations      CandidateNomination[]
+  ballotSelections BallotSelection[]
+  resultTallies    ResultTally[]
+
+  @@unique([electionId, code])
+  @@unique([id, electionId])
+  @@index([electionId, displayOrder])
+  @@map("election_positions")
+}
+
+model Candidate {
+  id              String   @id @default(cuid())
+  electionId      String   @map("election_id")
+  userId          String   @map("user_id")
+  displayName     String   @map("display_name") @db.VarChar(200)
+  biography       String?  @db.Text
+  photoStorageKey String?  @map("photo_storage_key") @db.VarChar(500)
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  election    Election              @relation(fields: [electionId], references: [id], onDelete: Cascade)
+  user        User                  @relation(fields: [userId], references: [id], onDelete: Restrict)
+  nominations CandidateNomination[]
+
+  @@unique([electionId, userId])
+  @@unique([id, electionId])
+  @@map("candidates")
+}
+
+model ElectionStage {
+  id         String    @id @default(cuid())
+  electionId String    @map("election_id")
+  code       StageCode
+  name       String    @db.VarChar(120)
+  sequence   Int
+  opensAt    DateTime? @map("opens_at") @db.Timestamptz(6)
+  closesAt   DateTime? @map("closes_at") @db.Timestamptz(6)
+  isEnabled  Boolean   @default(true) @map("is_enabled")
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt  DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  election        Election                  @relation(fields: [electionId], references: [id], onDelete: Cascade)
+  transitionsFrom ElectionStageTransition[] @relation("TransitionFrom")
+  transitionsTo   ElectionStageTransition[] @relation("TransitionTo")
+
+  @@unique([electionId, code])
+  @@unique([electionId, sequence])
+  @@unique([id, electionId])
+  @@map("election_stages")
+}
+
+model ElectionStageTransition {
+  id             String                 @id @default(cuid())
+  electionId     String                 @map("election_id")
+  fromStageId    String?                @map("from_stage_id")
+  toStageId      String                 @map("to_stage_id")
+  actorId        String?                @map("actor_id")
+  outcome        StageTransitionOutcome
+  reason         String?                @db.Text
+  metadata       Json?
+  transitionedAt DateTime               @default(now()) @map("transitioned_at") @db.Timestamptz(6)
+
+  election  Election       @relation(fields: [electionId], references: [id], onDelete: Cascade)
+  fromStage ElectionStage? @relation("TransitionFrom", fields: [fromStageId, electionId], references: [id, electionId], onDelete: Restrict)
+  toStage   ElectionStage  @relation("TransitionTo", fields: [toStageId, electionId], references: [id, electionId], onDelete: Restrict)
+
+  @@index([electionId, transitionedAt])
+  @@map("election_stage_transitions")
+}
+
+model VoterListSnapshot {
+  id           String    @id @default(cuid())
+  electionId   String    @map("election_id")
+  version      Int
+  source       String    @db.VarChar(120)
+  checksum     String?   @db.VarChar(128)
+  isFrozen     Boolean   @default(false) @map("is_frozen")
+  importedById String    @map("imported_by_id")
+  importedAt   DateTime  @default(now()) @map("imported_at") @db.Timestamptz(6)
+  frozenAt     DateTime? @map("frozen_at") @db.Timestamptz(6)
+
+  election   Election                 @relation(fields: [electionId], references: [id], onDelete: Cascade)
+  importedBy User                     @relation("SnapshotImporter", fields: [importedById], references: [id], onDelete: Restrict)
+  entries    VoterListSnapshotEntry[]
+
+  @@unique([electionId, version])
+  @@unique([id, electionId])
+  @@map("voter_list_snapshots")
+}
+
+model VoterListSnapshotEntry {
+  id              String   @id @default(cuid())
+  snapshotId      String   @map("snapshot_id")
+  electionId      String   @map("election_id")
+  userId          String?  @map("user_id")
+  institutionalId String   @map("institutional_id") @db.VarChar(64)
+  email           String?  @db.VarChar(320)
+  facultyName     String?  @map("faculty_name") @db.VarChar(160)
+  departmentName  String?  @map("department_name") @db.VarChar(160)
+  isEligible      Boolean  @default(true) @map("is_eligible")
+  validationNotes String?  @map("validation_notes") @db.Text
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  snapshot    VoterListSnapshot         @relation(fields: [snapshotId, electionId], references: [id, electionId], onDelete: Cascade)
+  user        User?                     @relation(fields: [userId], references: [id], onDelete: SetNull)
+  eligibility ElectionVoterEligibility?
+
+  @@unique([snapshotId, institutionalId])
+  @@unique([id, electionId])
+  @@index([snapshotId, isEligible])
+  @@map("voter_list_snapshot_entries")
+}
+
+model ElectionVoterEligibility {
+  id              String   @id @default(cuid())
+  electionId      String   @map("election_id")
+  userId          String   @map("user_id")
+  snapshotEntryId String?  @unique @map("snapshot_entry_id")
+  isEligible      Boolean  @default(true) @map("is_eligible")
+  reason          String?  @db.VarChar(500)
+  checkedAt       DateTime @default(now()) @map("checked_at") @db.Timestamptz(6)
+
+  election      Election                @relation(fields: [electionId], references: [id], onDelete: Cascade)
+  user          User                    @relation(fields: [userId], references: [id], onDelete: Restrict)
+  snapshotEntry VoterListSnapshotEntry? @relation(fields: [snapshotEntryId, electionId], references: [id, electionId], onDelete: Restrict)
+  entitlement   VotingEntitlement?
+  participation VoterParticipation?
+
+  @@unique([electionId, userId])
+  @@unique([id, electionId, userId])
+  @@unique([snapshotEntryId, electionId])
+  @@index([electionId, isEligible])
+  @@map("election_voter_eligibility")
+}
+
+model ElectionCommitteeAssignment {
+  id           String    @id @default(cuid())
+  electionId   String    @map("election_id")
+  userId       String    @map("user_id")
+  duty         String    @db.VarChar(100)
+  conflictNote String?   @map("conflict_note") @db.Text
+  screenedAt   DateTime? @map("screened_at") @db.Timestamptz(6)
+  isConflicted Boolean   @default(false) @map("is_conflicted")
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  election Election @relation(fields: [electionId], references: [id], onDelete: Cascade)
+  user     User     @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@unique([electionId, userId, duty])
+  @@index([electionId, isConflicted])
+  @@map("election_committee_assignments")
+}
+
+model CandidateNomination {
+  id               String           @id @default(cuid())
+  electionId       String           @map("election_id")
+  positionId       String           @map("position_id")
+  candidateId      String           @map("candidate_id")
+  status           NominationStatus @default(PENDING)
+  manifesto        String?          @db.Text
+  declaration      Json?
+  academicStanding Decimal?         @map("academic_standing") @db.Decimal(4, 2)
+  reviewerId       String?          @map("reviewer_id")
+  reviewReason     String?          @map("review_reason") @db.Text
+  reviewedAt       DateTime?        @map("reviewed_at") @db.Timestamptz(6)
+  appealedAt       DateTime?        @map("appealed_at") @db.Timestamptz(6)
+  withdrawnAt      DateTime?        @map("withdrawn_at") @db.Timestamptz(6)
+  submittedAt      DateTime         @default(now()) @map("submitted_at") @db.Timestamptz(6)
+  updatedAt        DateTime         @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  election         Election               @relation(fields: [electionId], references: [id], onDelete: Cascade)
+  position         ElectionPosition       @relation(fields: [positionId, electionId], references: [id, electionId], onDelete: Restrict)
+  candidate        Candidate              @relation(fields: [candidateId, electionId], references: [id, electionId], onDelete: Restrict)
+  reviewer         User?                  @relation("NominationReviewer", fields: [reviewerId], references: [id], onDelete: SetNull)
+  endorsements     CandidateEndorsement[]
+  documents        NominationDocument[]
+  ballotSelections BallotSelection[]
+  resultTallies    ResultTally[]
+
+  @@unique([candidateId, electionId, positionId])
+  @@unique([id, positionId, electionId])
+  @@index([electionId, status])
+  @@index([positionId, status])
+  @@map("candidate_nominations")
+}
+
+model CandidateEndorsement {
+  id           String            @id @default(cuid())
+  nominationId String            @map("nomination_id")
+  endorserId   String            @map("endorser_id")
+  status       EndorsementStatus @default(PENDING)
+  endorsedAt   DateTime          @default(now()) @map("endorsed_at") @db.Timestamptz(6)
+
+  nomination CandidateNomination @relation(fields: [nominationId], references: [id], onDelete: Cascade)
+  endorser   User                @relation(fields: [endorserId], references: [id], onDelete: Restrict)
+
+  @@unique([nominationId, endorserId])
+  @@map("candidate_endorsements")
+}
+
+model NominationDocument {
+  id           String   @id @default(cuid())
+  nominationId String   @map("nomination_id")
+  storageKey   String   @map("storage_key") @db.VarChar(500)
+  originalName String   @map("original_name") @db.VarChar(255)
+  mediaType    String   @map("media_type") @db.VarChar(120)
+  sizeBytes    BigInt   @map("size_bytes")
+  checksum     String?  @db.VarChar(128)
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  nomination CandidateNomination @relation(fields: [nominationId], references: [id], onDelete: Cascade)
+
+  @@index([nominationId])
+  @@map("nomination_documents")
+}
+
+model PaymentTransaction {
+  id                String        @id @default(cuid())
+  electionId        String        @map("election_id")
+  userId            String        @map("user_id")
+  provider          String        @db.VarChar(80)
+  providerReference String?       @unique @map("provider_reference") @db.VarChar(200)
+  idempotencyKey    String        @unique @map("idempotency_key") @db.VarChar(128)
+  amount            Decimal       @db.Decimal(12, 2)
+  currency          String        @db.Char(3)
+  status            PaymentStatus @default(PENDING)
+  initiatedAt       DateTime      @default(now()) @map("initiated_at") @db.Timestamptz(6)
+  verifiedAt        DateTime?     @map("verified_at") @db.Timestamptz(6)
+  reversedAt        DateTime?     @map("reversed_at") @db.Timestamptz(6)
+  metadata          Json?
+  createdAt         DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt         DateTime      @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  election      Election           @relation(fields: [electionId], references: [id], onDelete: Restrict)
+  user          User               @relation(fields: [userId], references: [id], onDelete: Restrict)
+  paymentEvents PaymentEvent[]
+  entitlement   VotingEntitlement?
+
+  @@unique([id, electionId])
+  @@unique([id, electionId, userId])
+  @@index([electionId, status])
+  @@index([userId, electionId])
+  @@map("payment_transactions")
+}
+
+model PaymentEvent {
+  id              String             @id @default(cuid())
+  electionId      String             @map("election_id")
+  transactionId   String?            @map("transaction_id")
+  provider        String             @db.VarChar(80)
+  providerEventId String             @map("provider_event_id") @db.VarChar(200)
+  status          PaymentEventStatus @default(RECEIVED)
+  payloadDigest   String             @map("payload_digest") @db.VarChar(128)
+  receivedAt      DateTime           @default(now()) @map("received_at") @db.Timestamptz(6)
+  processedAt     DateTime?          @map("processed_at") @db.Timestamptz(6)
+  rejectionReason String?            @map("rejection_reason") @db.VarChar(500)
+
+  election    Election            @relation(fields: [electionId], references: [id], onDelete: Restrict)
+  transaction PaymentTransaction? @relation(fields: [transactionId, electionId], references: [id, electionId], onDelete: Restrict)
+
+  @@unique([provider, providerEventId])
+  @@index([electionId, receivedAt])
+  @@map("payment_events")
+}
+
+model VotingEntitlement {
+  id                   String            @id @default(cuid())
+  electionId           String            @map("election_id")
+  userId               String            @map("user_id")
+  eligibilityId        String            @map("eligibility_id")
+  paymentTransactionId String?           @map("payment_transaction_id")
+  status               EntitlementStatus @default(AVAILABLE)
+  grantedAt            DateTime          @default(now()) @map("granted_at") @db.Timestamptz(6)
+  suspendedAt          DateTime?         @map("suspended_at") @db.Timestamptz(6)
+  revokedAt            DateTime?         @map("revoked_at") @db.Timestamptz(6)
+  usedAt               DateTime?         @map("used_at") @db.Timestamptz(6)
+
+  election           Election                 @relation(fields: [electionId], references: [id], onDelete: Restrict)
+  user               User                     @relation(fields: [userId], references: [id], onDelete: Restrict)
+  eligibility        ElectionVoterEligibility @relation(fields: [eligibilityId, electionId, userId], references: [id, electionId, userId], onDelete: Restrict)
+  paymentTransaction PaymentTransaction?      @relation(fields: [paymentTransactionId, electionId, userId], references: [id, electionId, userId], onDelete: Restrict)
+  credentials        VotingCredential[]
+  sessions           VotingSession[]
+
+  @@unique([electionId, userId])
+  @@unique([id, electionId])
+  @@unique([eligibilityId, electionId, userId])
+  @@unique([paymentTransactionId, electionId, userId])
+  @@index([electionId, status])
+  @@map("voting_entitlements")
+}
+
+model VotingCredential {
+  id              String                    @id @default(cuid())
+  electionId      String                    @map("election_id")
+  entitlementId   String                    @map("entitlement_id")
+  digest          String                    @unique @db.VarChar(128)
+  deliveryChannel CredentialDeliveryChannel @map("delivery_channel")
+  deliveryStatus  CredentialDeliveryStatus  @default(PENDING) @map("delivery_status")
+  expiresAt       DateTime                  @map("expires_at") @db.Timestamptz(6)
+  attemptCount    Int                       @default(0) @map("attempt_count")
+  maxAttempts     Int                       @default(5) @map("max_attempts")
+  consumedAt      DateTime?                 @map("consumed_at") @db.Timestamptz(6)
+  revokedAt       DateTime?                 @map("revoked_at") @db.Timestamptz(6)
+  deliveredAt     DateTime?                 @map("delivered_at") @db.Timestamptz(6)
+  createdAt       DateTime                  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  entitlement VotingEntitlement @relation(fields: [entitlementId, electionId], references: [id, electionId], onDelete: Restrict)
+
+  @@index([entitlementId, expiresAt])
+  @@map("voting_credentials")
+}
+
+model VotingSession {
+  id            String              @id @default(cuid())
+  electionId    String              @map("election_id")
+  entitlementId String              @map("entitlement_id")
+  tokenDigest   String              @unique @map("token_digest") @db.VarChar(128)
+  status        VotingSessionStatus @default(ACTIVE)
+  expiresAt     DateTime            @map("expires_at") @db.Timestamptz(6)
+  completedAt   DateTime?           @map("completed_at") @db.Timestamptz(6)
+  revokedAt     DateTime?           @map("revoked_at") @db.Timestamptz(6)
+  createdAt     DateTime            @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  election    Election          @relation(fields: [electionId], references: [id], onDelete: Restrict)
+  entitlement VotingEntitlement @relation(fields: [entitlementId, electionId], references: [id, electionId], onDelete: Restrict)
+
+  @@index([entitlementId, status, expiresAt])
+  @@map("voting_sessions")
+}
+
+model VoterParticipation {
+  id            String   @id @default(cuid())
+  electionId    String   @map("election_id")
+  userId        String   @map("user_id")
+  eligibilityId String   @map("eligibility_id")
+  receiptId     String   @map("receipt_id")
+  submittedAt   DateTime @default(now()) @map("submitted_at") @db.Timestamptz(6)
+
+  election    Election                 @relation(fields: [electionId], references: [id], onDelete: Restrict)
+  user        User                     @relation(fields: [userId], references: [id], onDelete: Restrict)
+  eligibility ElectionVoterEligibility @relation(fields: [eligibilityId, electionId, userId], references: [id, electionId, userId], onDelete: Restrict)
+  receipt     VoteReceipt              @relation(fields: [receiptId, electionId], references: [id, electionId], onDelete: Restrict)
+
+  @@unique([electionId, userId])
+  @@unique([eligibilityId, electionId, userId])
+  @@unique([receiptId, electionId])
+  @@index([electionId, submittedAt])
+  @@map("voter_participation")
+}
+
+model Ballot {
+  id                String            @id @default(cuid())
+  electionId        String            @map("election_id")
+  idempotencyDigest String            @map("idempotency_digest") @db.VarChar(128)
+  submittedAt       DateTime          @default(now()) @map("submitted_at") @db.Timestamptz(6)
+  selections        BallotSelection[]
+
+  election Election @relation(fields: [electionId], references: [id], onDelete: Restrict)
+
+  @@unique([id, electionId])
+  @@unique([electionId, idempotencyDigest])
+  @@index([electionId, submittedAt])
+  @@map("ballots")
+}
+
+model BallotSelection {
+  id           String   @id @default(cuid())
+  ballotId     String   @map("ballot_id")
+  electionId   String   @map("election_id")
+  positionId   String   @map("position_id")
+  nominationId String?  @map("nomination_id")
+  isAbstention Boolean  @default(false) @map("is_abstention")
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  ballot     Ballot               @relation(fields: [ballotId, electionId], references: [id, electionId], onDelete: Cascade)
+  position   ElectionPosition     @relation(fields: [positionId, electionId], references: [id, electionId], onDelete: Restrict)
+  nomination CandidateNomination? @relation(fields: [nominationId, positionId, electionId], references: [id, positionId, electionId], onDelete: Restrict)
+
+  @@unique([ballotId, positionId])
+  @@index([electionId, positionId])
+  @@map("ballot_selections")
+}
+
+model VoteReceipt {
+  id              String              @id @default(cuid())
+  electionId      String              @map("election_id")
+  referenceDigest String              @unique @map("reference_digest") @db.VarChar(128)
+  issuedAt        DateTime            @default(now()) @map("issued_at") @db.Timestamptz(6)
+  participation   VoterParticipation?
+
+  election Election @relation(fields: [electionId], references: [id], onDelete: Restrict)
+
+  @@unique([id, electionId])
+  @@index([electionId, issuedAt])
+  @@map("vote_receipts")
+}
+
+model ResultVersion {
+  id             String       @id @default(cuid())
+  electionId     String       @map("election_id")
+  version        Int
+  status         ResultStatus @default(DRAFT)
+  ruleSnapshot   Json         @map("rule_snapshot")
+  totalsSnapshot Json?        @map("totals_snapshot")
+  reason         String?      @db.Text
+  preparedById   String       @map("prepared_by_id")
+  reviewedById   String?      @map("reviewed_by_id")
+  certifiedById  String?      @map("certified_by_id")
+  publishedById  String?      @map("published_by_id")
+  preparedAt     DateTime     @default(now()) @map("prepared_at") @db.Timestamptz(6)
+  reviewedAt     DateTime?    @map("reviewed_at") @db.Timestamptz(6)
+  certifiedAt    DateTime?    @map("certified_at") @db.Timestamptz(6)
+  publishedAt    DateTime?    @map("published_at") @db.Timestamptz(6)
+  supersededAt   DateTime?    @map("superseded_at") @db.Timestamptz(6)
+
+  election    Election      @relation(fields: [electionId], references: [id], onDelete: Restrict)
+  preparedBy  User          @relation("ResultPreparer", fields: [preparedById], references: [id], onDelete: Restrict)
+  reviewedBy  User?         @relation("ResultReviewer", fields: [reviewedById], references: [id], onDelete: Restrict)
+  certifiedBy User?         @relation("ResultCertifier", fields: [certifiedById], references: [id], onDelete: Restrict)
+  publishedBy User?         @relation("ResultPublisher", fields: [publishedById], references: [id], onDelete: Restrict)
+  tallies     ResultTally[]
+
+  @@unique([electionId, version])
+  @@index([electionId, status])
+  @@map("result_versions")
+}
+
+model ResultTally {
+  id                 String   @id @default(cuid())
+  resultVersionId    String   @map("result_version_id")
+  electionId         String   @map("election_id")
+  positionId         String   @map("position_id")
+  nominationId       String?  @map("nomination_id")
+  validVoteCount     Int      @default(0) @map("valid_vote_count")
+  abstentionCount    Int      @default(0) @map("abstention_count")
+  turnoutCount       Int      @default(0) @map("turnout_count")
+  turnoutDenominator Int      @default(0) @map("turnout_denominator")
+  percentage         Decimal? @db.Decimal(7, 4)
+  isWinner           Boolean  @default(false) @map("is_winner")
+  createdAt          DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  resultVersion ResultVersion        @relation(fields: [resultVersionId], references: [id], onDelete: Cascade)
+  position      ElectionPosition     @relation(fields: [positionId, electionId], references: [id, electionId], onDelete: Restrict)
+  nomination    CandidateNomination? @relation(fields: [nominationId, positionId, electionId], references: [id, positionId, electionId], onDelete: Restrict)
+
+  @@unique([resultVersionId, positionId, nominationId])
+  @@index([electionId, positionId])
+  @@map("result_tallies")
+}
+
+model Complaint {
+  id             String             @id @default(cuid())
+  reference      String             @unique @db.VarChar(40)
+  electionId     String             @map("election_id")
+  submitterId    String             @map("submitter_id")
+  assignedToId   String?            @map("assigned_to_id")
+  decidedById    String?            @map("decided_by_id")
+  category       String             @db.VarChar(80)
+  positionId     String?            @map("position_id")
+  description    String             @db.Text
+  status         ComplaintStatus    @default(SUBMITTED)
+  decision       ComplaintDecision?
+  decisionReason String?            @map("decision_reason") @db.Text
+  submittedAt    DateTime           @default(now()) @map("submitted_at") @db.Timestamptz(6)
+  responseDueAt  DateTime?          @map("response_due_at") @db.Timestamptz(6)
+  decidedAt      DateTime?          @map("decided_at") @db.Timestamptz(6)
+  closedAt       DateTime?          @map("closed_at") @db.Timestamptz(6)
+
+  election   Election            @relation(fields: [electionId], references: [id], onDelete: Restrict)
+  submitter  User                @relation("ComplaintSubmitter", fields: [submitterId], references: [id], onDelete: Restrict)
+  assignedTo User?               @relation("ComplaintAssignee", fields: [assignedToId], references: [id], onDelete: SetNull)
+  decidedBy  User?               @relation("ComplaintDecider", fields: [decidedById], references: [id], onDelete: SetNull)
+  evidence   ComplaintEvidence[]
+  events     ComplaintEvent[]
+
+  @@index([electionId, status, submittedAt])
+  @@index([assignedToId, status])
+  @@map("complaints")
+}
+
+model ComplaintEvidence {
+  id           String   @id @default(cuid())
+  complaintId  String   @map("complaint_id")
+  storageKey   String   @map("storage_key") @db.VarChar(500)
+  originalName String   @map("original_name") @db.VarChar(255)
+  mediaType    String   @map("media_type") @db.VarChar(120)
+  sizeBytes    BigInt   @map("size_bytes")
+  checksum     String?  @db.VarChar(128)
+  uploadedAt   DateTime @default(now()) @map("uploaded_at") @db.Timestamptz(6)
+
+  complaint Complaint @relation(fields: [complaintId], references: [id], onDelete: Cascade)
+
+  @@index([complaintId, uploadedAt])
+  @@map("complaint_evidence")
+}
+
+model ComplaintEvent {
+  id          String          @id @default(cuid())
+  complaintId String          @map("complaint_id")
+  actorId     String?         @map("actor_id")
+  status      ComplaintStatus
+  note        String?         @db.Text
+  createdAt   DateTime        @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  complaint Complaint @relation(fields: [complaintId], references: [id], onDelete: Cascade)
+  actor     User?     @relation(fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([complaintId, createdAt])
+  @@map("complaint_events")
+}
+
+model AuditEvent {
+  id            String   @id @default(cuid())
+  actorId       String?  @map("actor_id")
+  serviceName   String?  @map("service_name") @db.VarChar(120)
+  action        String   @db.VarChar(120)
+  targetType    String   @map("target_type") @db.VarChar(120)
+  targetId      String?  @map("target_id") @db.VarChar(128)
+  outcome       String   @db.VarChar(48)
+  correlationId String?  @map("correlation_id") @db.VarChar(128)
+  metadata      Json?
+  occurredAt    DateTime @default(now()) @map("occurred_at") @db.Timestamptz(6)
+
+  actor User? @relation("AuditActor", fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([occurredAt])
+  @@index([actorId, occurredAt])
+  @@index([targetType, targetId])
+  @@map("audit_events")
+}
+
+model Notification {
+  id                String              @id @default(cuid())
+  userId            String              @map("user_id")
+  channel           NotificationChannel
+  status            NotificationStatus  @default(PENDING)
+  templateKey       String              @map("template_key") @db.VarChar(120)
+  providerReference String?             @map("provider_reference") @db.VarChar(200)
+  payload           Json
+  attempts          Int                 @default(0)
+  scheduledAt       DateTime            @default(now()) @map("scheduled_at") @db.Timestamptz(6)
+  sentAt            DateTime?           @map("sent_at") @db.Timestamptz(6)
+  lastError         String?             @map("last_error") @db.VarChar(500)
+  createdAt         DateTime            @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([status, scheduledAt])
+  @@index([userId, createdAt])
+  @@map("notifications")
+}
+
+model SystemConfiguration {
+  key         String   @id @db.VarChar(120)
+  value       Json
+  description String?  @db.VarChar(500)
+  updatedById String?  @map("updated_by_id")
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  updatedBy User? @relation(fields: [updatedById], references: [id], onDelete: SetNull)
+
+  @@map("system_configurations")
+}
+
+model RosterImportJob {
+  id           String             @id @default(cuid())
+  importedById String             @map("imported_by_id")
+  category     ElectionCategory
+  sourceName   String             @map("source_name") @db.VarChar(200)
+  status       RosterImportStatus @default(PENDING)
+  totalRows    Int                @default(0) @map("total_rows")
+  acceptedRows Int                @default(0) @map("accepted_rows")
+  rejectedRows Int                @default(0) @map("rejected_rows")
+  reviewedById String?            @map("reviewed_by_id")
+  reviewedAt   DateTime?          @map("reviewed_at") @db.Timestamptz(6)
+  completedAt  DateTime?          @map("completed_at") @db.Timestamptz(6)
+  createdAt    DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  importedBy User              @relation("RosterImporter", fields: [importedById], references: [id], onDelete: Restrict)
+  reviewedBy User?             @relation("RosterReviewer", fields: [reviewedById], references: [id], onDelete: SetNull)
+  rows       RosterImportRow[]
+
+  @@index([status, createdAt])
+  @@map("roster_import_jobs")
+}
+
+model RosterImportRow {
+  id        String   @id @default(cuid())
+  jobId     String   @map("job_id")
+  rowNumber Int      @map("row_number")
+  record    Json
+  errors    Json?
+  accepted  Boolean  @default(false)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  job RosterImportJob @relation(fields: [jobId], references: [id], onDelete: Cascade)
+
+  @@unique([jobId, rowNumber])
+  @@map("roster_import_rows")
+}
