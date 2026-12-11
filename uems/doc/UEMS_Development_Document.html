@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>University Election Management System — Development Document</title>
+<style>
+:root{--navy:#17365d;--blue:#245a91;--pale:#edf3f9;--ink:#202833;--muted:#5d6875;--line:#d7dee7;--teal:#0d7c78;--warn:#fff6e5;--warnline:#d89a27}
+*{box-sizing:border-box}body{margin:0;background:#eef1f5;color:var(--ink);font:15px/1.68 Arial,Helvetica,sans-serif}
+.document{max-width:1080px;margin:28px auto;padding:58px 70px;background:#fff;box-shadow:0 4px 24px #15223818}
+h1,h2,h3,h4{color:var(--navy);line-height:1.25}h1{font-size:2.45rem;margin:.45em 0}h2{font-size:1.55rem;margin-top:2.1em;border-bottom:2px solid var(--line);padding-bottom:.38em}h3{font-size:1.12rem;margin-top:1.55em}h4{font-size:1rem;margin-top:1.2em}
+p{margin:.55em 0 1em}.cover{min-height:72vh;display:flex;flex-direction:column;justify-content:center;border-bottom:4px solid var(--navy);padding:25px 0 60px}.eyebrow{font-weight:bold;color:var(--blue);letter-spacing:.13em;text-transform:uppercase}.subtitle{font-size:1.18rem;color:var(--muted);max-width:800px}
+.meta,table{width:100%;border-collapse:collapse;margin:14px 0 22px;font-size:.93rem}.meta th,.meta td,th,td{border:1px solid var(--line);padding:9px 11px;text-align:left;vertical-align:top}.meta th,th{background:var(--pale);color:var(--navy)}.meta th{width:30%}
+.note{border-left:4px solid var(--blue);background:var(--pale);padding:13px 17px;margin:18px 0}.warning{border-left-color:var(--warnline);background:var(--warn)}.small,.muted{font-size:.9rem;color:var(--muted)}code{background:#f1f3f6;padding:2px 5px;border-radius:3px}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f5f7fa;border:1px solid var(--line);padding:14px;border-radius:5px}
+li{margin:4px 0}.contents{columns:2;column-gap:40px}.pill{display:inline-block;background:#edf3f9;border:1px solid #d7dee7;border-radius:99px;padding:2px 9px;font-size:.82rem;color:var(--navy)}.phase{border:1px solid var(--line);padding:14px 17px;margin:14px 0;border-radius:5px}.phase h3{margin-top:0}.checklist li{list-style:"☐  "}
+footer{border-top:1px solid var(--line);margin-top:45px;padding-top:15px;color:var(--muted);font-size:.85rem}
+@media print{body{background:#fff}.document{margin:0;max-width:none;padding:15mm;box-shadow:none}.cover{min-height:245mm}h2{break-after:avoid}table,.phase,ul,ol{break-inside:avoid}}
+@media(max-width:700px){.document{margin:0;padding:26px 18px}h1{font-size:1.85rem}.contents{columns:1}table{font-size:.82rem}th,td{padding:7px}}
+</style>
+</head>
+<body><main class="document">
+<section class="cover">
+<div class="eyebrow">Software Development Document</div>
+<h1>University Election Management System (UEMS)</h1>
+<p class="subtitle">Implementation blueprint for a secure, transparent, accessible and auditable university election platform, based on the supplied UEMS Software Requirements Specification v1.0 and User Roles, Responsibilities and Pages document.</p>
+<table class="meta">
+<tr><th>Document version</th><td>1.0 — Development baseline for stakeholder review</td></tr>
+<tr><th>Prepared date</th><td>19 October 2026</td></tr>
+<tr><th>Source documents</th><td>University_Election_Management_System_SRS.html (v1.0, 15 October 2026); UEMS User Roles, Responsibilities and Pages</td></tr>
+<tr><th>Document status</th><td>Proposed development plan — not yet approved for production implementation</td></tr>
+<tr><th>Prepared for</th><td>[University Name]</td></tr>
+<tr><th>Prepared by</th><td>[Author / Project Team]</td></tr>
+</table>
+<div class="note warning"><strong>Important:</strong> This document translates the supplied requirements into an implementation plan. It does not assume a particular programming language, web framework, hosting provider or database product. The source documents leave these choices and several election-policy decisions open; they must be approved before the affected components are finalized.</div>
+</section>
+
+<section><h2>Document Control</h2>
+<table><tr><th>Version</th><th>Date</th><th>Change</th><th>Status</th></tr>
+<tr><td>1.0</td><td>19 Oct 2026</td><td>Initial development plan based on the supplied SRS and role/page document</td><td>Draft for review</td></tr></table>
+<h3>Review and Approval</h3>
+<table><tr><th>Stakeholder</th><th>Review responsibility</th><th>Name / Signature</th><th>Date</th></tr>
+<tr><td>Election Committee Chair</td><td>Election workflow, approvals, dispute and certification policy</td><td></td><td></td></tr>
+<tr><td>University ICT / IT Lead</td><td>Architecture, hosting, security and integrations</td><td></td><td></td></tr>
+<tr><td>Data Protection / Legal Representative</td><td>Privacy, retention, data residency and applicable law</td><td></td><td></td></tr>
+<tr><td>University Management Representative</td><td>Business scope and acceptance</td><td></td><td></td></tr>
+</table></section>
+
+<section><h2>Contents</h2><ol class="contents">
+<li>Purpose and document conventions</li><li>Product scope and objectives</li><li>Development principles</li><li>Roles and access boundaries</li><li>Functional modules</li><li>Application architecture</li><li>Proposed page map</li><li>Data and database design</li><li>Election workflow and state machine</li><li>API and integration design</li><li>Security and ballot secrecy</li><li>Implementation phases</li><li>Testing and acceptance</li><li>Deployment and operations</li><li>Risks and mitigations</li><li>Decisions required before build</li><li>Deliverables and completion checklist</li><li>Glossary and source alignment</li>
+</ol></section>
+
+<section><h2>1. Purpose and Document Conventions</h2>
+<h3>1.1 Purpose</h3><p>This document describes how the University Election Management System should be planned, designed, implemented, tested, deployed and operated. It is intended for university stakeholders, election officials, developers, testers, ICT staff, auditors and support personnel.</p>
+<h3>1.2 Source precedence</h3><p>The supplied SRS is the baseline for product requirements. The supplied user-roles document derives proposed pages from the SRS and adds recommendations. Where a recommendation goes beyond the SRS, it is labelled as a proposed control and requires university approval. This document does not silently decide unresolved election rules.</p>
+<h3>1.3 Requirement labels</h3><ul><li><strong>Must:</strong> required in the initial release according to the SRS.</li><li><strong>Should:</strong> important, but the SRS permits scheduling after core delivery.</li><li><strong>Proposed control:</strong> a recommendation in the roles/database document or this development plan that must be approved before being treated as binding policy.</li><li><strong>Open decision:</strong> a policy or technical choice that the university must settle.</li></ul>
+</section>
+
+<section><h2>2. Product Scope and Objectives</h2>
+<h3>2.1 In scope</h3><ul>
+<li>Account authentication, account status and role-based permissions.</li><li>Election creation, contests/positions, scheduling, validation and approval.</li><li>Voter eligibility, voter-roll import, validation, preview and reconciliation.</li><li>Candidate nominations, supporting documents, review and publication of approved profiles.</li><li>Secret-ballot presentation, ballot review, explicit confirmation and duplicate-vote prevention.</li><li>Election monitoring, permitted aggregate turnout and official notices.</li><li>Counting, result validation, approval, certification, publication and versioned corrections.</li><li>Audit logs, complaints/incidents, operational reporting, backups, recovery and retention.</li><li>Responsive interfaces and accessibility testing.</li>
+</ul>
+<h3>2.2 Out of scope for the initial release</h3><ul><li>National or public-government elections.</li><li>Blockchain voting, public disclosure of individual ballots, or proof artifacts revealing choices.</li><li>Biometric verification unless separately approved and legally assessed.</li><li>Automated adjudication of complaints.</li><li>Campaign social networking or paid advertising.</li></ul>
+<h3>2.3 Success objectives</h3><ul><li>University users can activate accounts only when a matching admin-provisioned record exists; external participants receive no access until a requested role is reviewed and approved.</li><li>One verified user account can hold both voter capability and an approved contender nomination; eligibility and contender qualification are evaluated independently per election/position.</li><li>University users can activate accounts only when a matching admin-provisioned record exists; external participants receive no access until a requested role is reviewed and approved.</li><li>One verified user account can hold both voter capability and an approved contender nomination; eligibility and contender qualification are evaluated independently per election/position.</li><li>Only eligible voters can access applicable contests.</li><li>The server and database prevent more than the permitted accepted vote per voter/contest, including concurrent requests and retries.</li><li>Ballot selections are not exposed through ordinary user, admin, support, audit or database-maintenance workflows.</li><li>Election state changes, approvals, imports, exports and result versions are attributable and auditable.</li><li>Results are not published before validation and the designated approval workflow.</li><li>Backups can be restored through an observed recovery process without silently reopening elections or changing accepted votes/results.</li></ul>
+</section>
+
+<section><h2>3. Development Principles</h2><ol>
+<li><strong>Requirements-first:</strong> map each functional and non-functional requirement to code modules and tests.</li>
+<li><strong>Server-side authorization:</strong> page visibility is not a security control; every protected API and operation must authorize the actor and scope.</li>
+<li><strong>Least privilege:</strong> separate duties, database accounts and data access zones; grant only the permissions needed.</li>
+<li><strong>Secret ballot by design:</strong> keep voter participation/eligibility records separate from ballot selections and review metadata/timing leakage.</li>
+<li><strong>Database-enforced integrity:</strong> use transactions, uniqueness constraints, foreign keys and restricted write permissions for critical invariants.</li>
+<li><strong>Explicit state transitions:</strong> no ordinary endpoint may jump around required election, nomination or result states.</li>
+<li><strong>Append-only evidence:</strong> important approvals, changes, exports and incidents must create auditable events; corrections create new versions rather than silent overwrites.</li>
+<li><strong>Privacy by minimization:</strong> collect only approved personal data and keep secrets, credentials and ballot content out of logs and notifications.</li>
+<li><strong>Accessible and neutral UI:</strong> target WCAG 2.2 AA and avoid visual or wording choices that favour a candidate.</li>
+<li><strong>Test before live elections:</strong> perform security, privacy, concurrency, load, backup-restore and operational-readiness checks before launch.</li>
+</ol></section>
+
+<section><h2>4. Roles and Access Boundaries</h2>
+<p>The roles below are defined in the SRS unless marked as proposed. The university must approve the final role-permission matrix and separation-of-duties policy.</p>
+<table><tr><th>Role</th><th>Main responsibilities</th><th>Required restrictions</th></tr>
+<tr><td>System Administrator</td><td>System configuration, user accounts, roles, security settings, technical operations and system health.</td><td>No automatic access to identifiable ballot choices; privileged actions restricted and audited.</td></tr>
+<tr><td>Election Administrator</td><td>Create elections, configure contests/dates, import voter rolls and coordinate workflow.</td><td>Cannot bypass approval or alter accepted ballots.</td></tr>
+<tr><td>Election Committee / Approver</td><td>Approve configurations, candidates, opening/closure and result publication.</td><td>Approvals attributable; reasons recorded where required.</td></tr>
+<tr><td>Voter</td><td>Authenticate, view eligible contests, cast permitted ballot and view allowed status/results.</td><td>Can never view another voter's ballot or selections.</td></tr>
+<tr><td>Candidate</td><td>Submit nomination/profile, track status and view campaign guidance.</td><td>Cannot edit another candidate's submission.</td></tr>
+<tr><td>Observer / Auditor</td><td>Review authorized audit events, reports, result versions and procedure evidence.</td><td>Read-only and scoped; no ballot modification or individual-choice access.</td></tr>
+<tr><td>Support Officer</td><td>Help requests, account lookup with limited fields and account recovery assistance.</td><td>No ballot access and no unnecessary personal information.</td></tr>
+<tr><td>Nomination Reviewer <span class="pill">Proposed</span></td><td>Review nomination and approve, reject or request correction with a reason.</td><td>Cannot configure elections or edit the candidate's submitted content directly.</td></tr>
+<tr><td>Voter Roll / Data Steward <span class="pill">Proposed</span></td><td>Import, validate and reconcile eligible voter lists.</td><td>No ballot or results access; exports logged; separate from election configuration where practical.</td></tr>
+<tr><td>Election Chair <span class="pill">Proposed</span></td><td>Final certification and policy-governed suspend/cancel/reopen decisions.</td><td>Recorded reason and second approver for high-impact actions, subject to policy approval.</td></tr>
+<tr><td>Ballot Key Custodians <span class="pill">Proposed</span></td><td>Participate in protected key custody and authorized tallying if encryption is selected.</td><td>Quorum required; no single custodian can independently decrypt ballots.</td></tr>
+<tr><td>Complaints / Dispute Officer <span class="pill">Proposed</span></td><td>Register, assign and track complaints and evidence.</td><td>Cannot alter results; submits recommendations to authorized committee.</td></tr>
+<tr><td>Security / Incident Officer <span class="pill">Proposed</span></td><td>Review security alerts, lock accounts when authorized and escalate incidents.</td><td>Cannot change election results or ballot content.</td></tr>
+<tr><td>Data Protection Officer <span class="pill">Proposed</span></td><td>Review data inventory, retention, export approvals and privacy controls.</td><td>Review/approval access only as assigned.</td></tr>
+<tr><td>Infrastructure / DBA <span class="pill">Proposed</span></td><td>Backups, restoration, maintenance, migrations and deployment.</td><td>Must not read/decrypt ballot contents; privileged sessions logged.</td></tr>
+<tr><td>Communications Officer <span class="pill">Proposed</span></td><td>Manage approved notices and public information.</td><td>No voter-roll or ballot data access.</td></tr>
+<tr><td>Candidate Agent / Scrutineer <span class="pill">Proposed</span></td><td>Observe permitted turnout and published procedure evidence.</td><td>Read-only and limited to authorized contest scope.</td></tr>
+</table>
+<div class="note warning"><strong>Role design gate:</strong> Do not implement the proposed roles as mandatory accounts until the university approves them. The final permission matrix must prevent one person from unilaterally configuring an election, approving it, certifying its results and administering audit logs.</div>
+</section>
+
+<section><h2>5. Functional Modules</h2>
+<h3>5.1 Identity, registration, sessions and permissions</h3>
+<div class="note"><strong>Authentication rule:</strong> University-affiliated users (students, lecturers, staff, election committee members and other institution-appointed election officials) must not self-create a trusted university account. An authorised system administrator imports or creates a pending account from an approved university record. The user can claim/activate it only after matching the invitation or institutional identifier and completing verification. Account existence alone never grants election privileges.</div>
+<ul>
+<li><strong>University users — admin-provisioned:</strong> Admin imports or creates an account from the authoritative student/staff/committee roster. Store status as <code>PENDING_ACTIVATION</code>; send a single-use, expiring activation link or verification code to the verified institutional contact. User sets credentials or links the approved university identity provider, accepts required notices, and completes MFA when required. Successful verification changes status to <code>ACTIVE</code>; invalid, expired or mismatched claims are rejected and audited.</li>
+<li><strong>Other election participants — public registration:</strong> People such as independent observers, external auditors, approved scrutineers, dispute reviewers or other non-university personnel may submit a registration request, provide identity/contact details, choose a requested role and election scope, and state their purpose/organisation. Their request remains <code>PENDING_REVIEW</code>; it does not grant access. An authorised reviewer verifies the request and records APPROVED, REJECTED or CHANGES_REQUESTED with a reason. Approval of the request is not account activation: the applicant must complete identity/email verification and account setup first. Only then may the system activate the account and create the approved, scoped role assignment. The requester cannot approve their own request.</li>
+<li><strong>Role selection is not role granting:</strong> A registrant may request a role but cannot grant it to themselves. Privileged roles (system administrator, election administrator, committee approver, voter-roll steward and ballot-key custodian) are not available for self-selection through public registration; they require direct authorised assignment and independent approval where policy requires it. Auditor roles may be externally requested only if the university explicitly permits them. Role assignments record grantor, approver where required, scope, start/end dates, and revocation.</li>
+<li><strong>One person, one account, multiple authorised roles:</strong> Do not create separate accounts for a student who is both a voter and a contender. The account becomes an <em>active user</em> after account verification/activation. Voter eligibility is determined separately for each election/contest. Contender status is granted only after a nomination is submitted and approved/qualified for a specific position. Being a voter never automatically qualifies a user as a contender.</li>
+<li><strong>Separate account, election, and nomination states:</strong> Use one canonical account status list: <code>PENDING_ACTIVATION</code>, <code>ACTIVE</code>, <code>SUSPENDED</code>, <code>INACTIVE</code>. Use a separate external registration-request status list: <code>PENDING_REVIEW</code>, <code>CHANGES_REQUESTED</code>, <code>APPROVED</code>, <code>REJECTED</code>, <code>WITHDRAWN</code>. Nomination status is a separate workflow (for example <code>DRAFT</code>, <code>SUBMITTED</code>, <code>UNDER_REVIEW</code>, <code>CHANGES_REQUESTED</code>, <code>APPROVED</code>, <code>REJECTED</code>, <code>WITHDRAWN</code>). Election eligibility is determined separately from account and role status.</li>
+<li>Integrate the approved university identity provider where available; otherwise use verified institutional identifiers and secure password setup. Never store plaintext passwords; use a vetted password-hashing algorithm if local credentials are used.</li>
+<li>Support secure recovery, invitation expiry and single-use tokens, session expiry, logout, rate limits, account lockout protections and MFA for privileged users.</li>
+<li>Enforce RBAC and election/faculty/contest scope at API/service level. Never trust a role or status supplied by the client.</li>
+<li>Record account provisioning, activation, registration review, role grants/revocations and authentication events in the audit trail without storing passwords, activation tokens or session tokens.</li>
+</ul>
+<h4>Required authentication flow</h4><pre>University student/staff/committee roster → Admin creates/imports PENDING_ACTIVATION account → User claims account and verifies institutional identity → ACTIVE USER → Server checks election eligibility → User may act as VOTER where eligible → User submits nomination for a specific position → Nomination review → CONTENDER for that position only if approved.
+
+External/non-university participant → Public registration request → PENDING_REVIEW → Authorised review → APPROVED request → Identity/contact verification and account setup → ACTIVE USER + only the approved scoped role. A pending or approved request alone grants no access.</pre>
+<h4>Account and role lifecycle implementation rules</h4><ul>
+<li>Do not create an external user_account solely because a public form was submitted. Store the registration request first. After approval, send an invitation; create/link the account only after the applicant completes the required identity/contact verification.</li>
+<li>Choose the identity model before migrations: preferred institutional/external identity provider, or a documented local-credential fallback. If local credentials are supported, store password hashes in a separate credential table and use a vetted password-hashing algorithm; do not require an identity-provider subject for a local-only account.</li>
+<li>Enforce unique institutional identifiers and verified identity-provider subjects at the database level. Email uniqueness alone is not proof that two records represent the same person.</li>
+<li>Use foreign keys and database constraints for role assignments. Store scope type and scope ID consistently, valid-from/valid-until timestamps, grantor, source registration request where applicable, approver where required, and revocation timestamp. Reject self-approval.</li>
+<li>For unresolved external requests, enforce one open request per verified email/identity using a database constraint where feasible; service-only checks are not sufficient under concurrent submissions. Keep review decisions and role grants in the append-only audit trail.</li>
+<li>Every protected API/service operation must check account status, required permission, scope, and (where relevant) election state/eligibility. UI navigation is not an authorisation control.</li>
+</ul>
+
+<h3>5.2 Election configuration</h3><ul><li>Create and maintain election title, description, type, timezone, eligibility scope and state.</li><li>Configure contests/positions, selection limits, ballot instructions and counting method.</li><li>Configure nomination, voting and publication windows.</li><li>Validate required fields, invalid dates, conflicting schedules and contest rules.</li><li>Submit configurations for approval; lock approved settings unless an authorized exception is recorded.</li></ul>
+<h3>5.3 Voter-roll management</h3><ul><li>Import an approved file or authorized university-system feed.</li><li>Load imports into staging; validate required fields, malformed entries and duplicates.</li><li>Show preview, errors and reconciliation totals before activation.</li><li>Scope eligibility to the election/contest using approved attributes.</li><li>Lock the active voter roll after voting starts unless the approved exception workflow is invoked and audited.</li></ul>
+<h3>5.4 Candidate nominations</h3><ul><li>Accept nomination submissions only during the configured nomination period.</li><li>Collect only approved profile fields, manifesto, photograph and supporting documents.</li><li>Validate file type/size and safely store uploaded files.</li><li>Provide reviewer decisions: approve, reject or request corrections, with reason and history.</li><li>Publish only approved candidate information.</li></ul>
+<h3>5.5 Voting and ballot acceptance</h3><ul><li>Re-check authentication, eligibility, election state, voting window and selection limits on the server.</li><li>Display only applicable contests and approved candidates; explain ballot rules neutrally.</li><li>Allow review before explicit final confirmation.</li><li>Enforce one accepted vote under the approved voting model using an atomic transaction and database uniqueness constraint.</li><li>Handle retries using an idempotency mechanism; do not accept a duplicate ballot after timeouts or concurrent submissions.</li><li>Return a non-revealing acceptance confirmation. Never show or email selections in the receipt.</li><li>Prevent ordinary workflows from editing or deleting accepted ballots/participation markers.</li></ul>
+<h3>5.6 Monitoring and communications</h3><ul><li>Show election state, important dates, nomination progress and eligible-voter totals to authorized staff.</li><li>Display only permitted aggregate turnout; never expose individual choices.</li><li>Support approved election notices, official rules, candidate profiles and configured notifications.</li><li>Provide a help/incident request channel that does not ask users to reveal ballot choices.</li></ul>
+<h3>5.7 Counting and results</h3><ul><li>Run counting only after closure and authorization under the approved counting method.</li><li>Validate totals against accepted ballots and contest rules.</li><li>Present preview and reconciliation reports to authorized reviewers.</li><li>Require designated certification/approval before publication.</li><li>Store each correction or republication as a new result version with actor, reason, timestamp and approval history.</li><li>Apply university-defined tie, recount, invalid-ballot and complaint rules; never invent a winner where policy is silent.</li><li>Support PDF/CSV export of approved results if prioritized and approved.</li></ul>
+<h3>5.8 Audit, complaints and incidents</h3><ul><li>Record authentication events, role changes, configuration changes, imports/exports, nomination decisions, state transitions, result approvals and incidents.</li><li>Include actor/service, timestamp, action, target, outcome and correlation reference where appropriate.</li><li>Never log ballot selections, credentials, tokens or a voter-to-ballot mapping.</li><li>Restrict audit access and protect records against ordinary modification/deletion.</li><li>Provide complaint records with evidence references, owner, status and resolution if approved for initial scope.</li></ul>
+<h3>5.9 Administration, reporting and retention</h3><ul><li>Provide role-appropriate dashboards, search/filter and operational reports.</li><li>Enforce permissions for sensitive reports and exports; log export activity.</li><li>Implement university-approved retention, archive and disposal schedules.</li><li>Archived elections should be read-only under the approved retention policy.</li></ul>
+</section>
+
+<section><h2>6. Application Architecture</h2>
+<p>The SRS specifies a responsive web application and a relational database but does not mandate a framework or deployment topology. The following is a logical architecture; the implementation team should choose concrete technologies after the university confirms its environment and integration needs.</p>
+<pre>Responsive Web UI
+  ├── Voter area
+  ├── Candidate area
+  ├── Election administration area
+  ├── Committee / approval area
+  ├── Audit / reporting area
+  └── System administration / support area
+          │ HTTPS
+          ▼
+Application API / Service Layer
+  ├── Authentication & authorization
+  ├── Election configuration & workflow
+  ├── Eligibility & voter-roll import
+  ├── Candidate nomination & review
+  ├── Voting service (restricted)
+  ├── Counting & result-version service
+  ├── Audit / incident service
+  ├── Notifications & reporting
+  └── Backup / operational integration
+          │
+          ▼
+Relational Database — separate access zones
+  ├── Identity and access
+  ├── Election configuration
+  ├── Voting/participation (restricted)
+  └── Results and audit
+          │
+          ├── University identity provider (if available)
+          ├── Student information system (if available)
+          ├── Email / notification service (if enabled)
+          └── Monitoring, encrypted backup and recovery
+</pre>
+<h3>6.1 Architecture boundaries</h3><ul><li>The UI must not be trusted to enforce permission or voting rules.</li><li>The voting service should have narrowly scoped database credentials, separate from general application/reporting accounts.</li><li>Counting should be a separately authorized operation and must create a new result version.</li><li>Reporting should use approved views or a restricted reporting account and must not access identity-linked ballot data.</li><li>Secrets must be stored in an approved secrets manager or protected environment configuration, never committed to source control or embedded in URLs.</li></ul>
+<h3>6.2 Suggested code organization</h3><p>Adapt names to the selected stack; this is a logical organization, not a requirement to use a specific framework.</p>
+<pre>src/
+  application/
+    auth/
+    elections/
+    contests/
+    voter-roll/
+    nominations/
+    voting/
+    counting/
+    results/
+    audit/
+    complaints/
+    notifications/
+    reports/
+  domain/
+    entities/
+    policies/
+    state-transitions/
+    validation/
+  infrastructure/
+    database/
+    identity-provider/
+    file-storage/
+    email/
+    monitoring/
+    backup/
+  interfaces/
+    web/
+    api/
+  shared/
+    errors/
+    logging/
+    security/
+tests/
+  unit/
+  integration/
+  authorization/
+  voting-concurrency/
+  privacy/
+  end-to-end/
+docs/
+  architecture/
+  operations/
+  security/
+  runbooks/
+</pre>
+</section>
+
+<section><h2>7. Proposed Page Map</h2>
+<p>The page list is derived from the requirements and the supplied roles document; it is a proposed UI structure, not a page inventory explicitly specified in the SRS.</p>
+<table><tr><th>Role / area</th><th>Pages</th><th>Key actions and safeguards</th></tr>
+<tr><td>Public / shared</td><td>Sign in; password recovery; official notices; published results</td><td>Secure authentication; results are public only when approved for publication.</td></tr>
+<tr><td>Voter</td><td>Voter home; eligible elections; candidate profiles/rules; ballot; review selections; final confirmation; vote accepted; help/incident request</td><td>Show only eligible contests; explicit final confirmation; non-revealing receipt; no ballot history showing selections.</td></tr>
+<tr><td>Candidate</td><td>Nomination form; my nomination status/history; corrections/resubmission; campaign guidance; published results</td><td>Only edit own submission; show decisions and reasons; upload validation.</td></tr>
+<tr><td>Election Administrator</td><td>Dashboard; election list; create/edit election; contests/positions; schedule; validation; submit for approval; voter-roll import; preview/reconciliation; readiness checklist; operational reports</td><td>Approval workflow cannot be bypassed; locked fields after approval/voting unless exception.</td></tr>
+<tr><td>Committee / approver</td><td>Approval queue; configuration/voter-roll/candidate review; approve/return with reason; open/close controls; results preview; validation; certify/publish; complaints view</td><td>Four-eyes approval is a proposed control for high-impact actions; every decision logged.</td></tr>
+<tr><td>Observer / auditor</td><td>Audit viewer; privacy-preserving reports; configuration history; result versions/reconciliation; turnout/procedure evidence</td><td>Read-only, scoped; no ballot choices or write operations.</td></tr>
+<tr><td>System Administrator</td><td>User accounts; role/permission assignment; security settings; system health; alerts; backup status/retention</td><td>No automatic access to identifiable ballot choices; privileged changes audited.</td></tr>
+<tr><td>Support Officer</td><td>Help/ticket queue; limited account lookup; assisted recovery; knowledge base/FAQs</td><td>Limited identity fields; no ballot or unnecessary personal-data access.</td></tr>
+<tr><td>Proposed specialist pages</td><td>Nomination review; voter-roll stewardship; chair decisions; key custody; complaint case management; incident console; privacy/retention; backup/restore; communications templates; candidate observer view</td><td>Build only after role ownership, access and scope are approved.</td></tr>
+</table>
+<h3>7.1 Role access summary</h3>
+<table><tr><th>Area</th><th>Voter</th><th>Candidate</th><th>Election Admin</th><th>Committee</th><th>Auditor</th><th>System Admin</th><th>Support</th></tr>
+<tr><td>Ballot / voting</td><td>Own eligible ballot</td><td>No</td><td>No</td><td>No ordinary access</td><td>No choices</td><td>No choices</td><td>No</td></tr>
+<tr><td>Nomination</td><td>No</td><td>Own submission</td><td>View/coordinate</td><td>Approve/review</td><td>Scoped read</td><td>No</td><td>No</td></tr>
+<tr><td>Election setup</td><td>No</td><td>No</td><td>Create/configure</td><td>Approve</td><td>Read-only evidence</td><td>No</td><td>No</td></tr>
+<tr><td>Voter roll</td><td>No</td><td>No</td><td>Coordinate/import</td><td>Approve as assigned</td><td>Scoped read</td><td>No</td><td>No</td></tr>
+<tr><td>Results</td><td>Published only</td><td>Published only</td><td>Preview</td><td>Certify/publish</td><td>Read approved versions</td><td>No by default</td><td>No</td></tr>
+<tr><td>Audit logs</td><td>No</td><td>No</td><td>No</td><td>Limited</td><td>Read-only</td><td>Restricted operational view</td><td>No</td></tr>
+<tr><td>Users / roles</td><td>No</td><td>No</td><td>No</td><td>No</td><td>No</td><td>Manage</td><td>Limited account assistance</td></tr>
+</table>
+<p class="small">This summary is a proposed default from the role document. The final matrix must be approved and implemented at the server/API layer.</p>
+</section>
+
+<section><h2>8. Data and Database Design</h2>
+<h3>8.1 Logical data zones</h3>
+<table><tr><th>Zone</th><th>Example entities</th><th>Access design</th></tr>
+<tr><td>Identity and access</td><td>UserAccount, Role, Permission, UserRole, session metadata</td><td>Restricted identity/admin and application access.</td></tr>
+<tr><td>Election configuration</td><td>Election, Contest, Candidate/Nomination, Notification, Complaint/Incident</td><td>Election staff, committee, reviewers and limited support access according to scope.</td></tr>
+<tr><td>Voting / secret zone</td><td>VoterEligibility, Participation marker, Ballot</td><td>Only the restricted voting service should have routine access; no human day-to-day access to ballot selections.</td></tr>
+<tr><td>Results and audit</td><td>Result/ResultVersion, AuditEvent</td><td>Counting service writes results; committee and auditors receive approved read access; audit writes are restricted.</td></tr>
+</table>
+<h3>8.2 Core entities</h3>
+<table><tr><th>Entity / table</th><th>Key information</th><th>Implementation note</th></tr>
+<tr><td>UserAccount</td><td>ID, identity-provider subject, status, timestamps</td><td>No plaintext passwords; use approved identity provider where available.</td></tr>
+<tr><td>Role / Permission / UserRole</td><td>Role, permission code, user, scope</td><td>Support least privilege and election/contest scope.</td></tr>
+<tr><td>Election</td><td>ID, title, type, timezone, state, nomination/voting dates, configuration version</td><td>Validate state transitions and approved configuration changes.</td></tr>
+<tr><td>Contest</td><td>ID, election ID, position, selection limit, counting method</td><td>Counting method and ballot shape depend on approved election policy.</td></tr>
+<tr><td>VoterEligibility</td><td>Election/contest, voter reference, status, source, import batch</td><td>Restricted; separate from ballot selections.</td></tr>
+<tr><td>CandidateNomination / NominationHistory</td><td>Applicant reference, profile fields, documents, status and review history</td><td>Keep decisions and reasons as history.</td></tr>
+<tr><td>Participation</td><td>Election/contest, voter reference, receipt reference</td><td>Records participation only, not selections; unique constraint enforces one accepted vote per approved scope.</td></tr>
+<tr><td>Ballot</td><td>Random ballot ID, contest reference, protected selections</td><td>No voter reference; selection protection and key custody need specialist review.</td></tr>
+<tr><td>ResultVersion</td><td>Contest, version, totals, method, status, approver, publication time</td><td>New version for correction/republication; never silently overwrite.</td></tr>
+<tr><td>AuditEvent</td><td>Actor, action, target, time, outcome, correlation reference, integrity fields</td><td>Append-only where feasible; exclude votes, passwords and tokens.</td></tr>
+<tr><td>ComplaintIncident</td><td>Category, description, evidence reference, owner, status, resolution</td><td>Restrict sensitive case access.</td></tr>
+<tr><td>Notification</td><td>Recipient reference, template, delivery status, timestamp</td><td>No ballot content or choices.</td></tr>
+</table>
+<h3>8.3 One-vote enforcement and transaction</h3><p>The supplied role/database document recommends separating participation from the ballot and enforcing uniqueness in the database. The exact uniqueness scope must follow the approved model (one vote per election or per contest).</p><ol>
+<li>Authenticate the voter and validate eligibility.</li><li>Confirm the election is open and the configured voting window is active.</li><li>Validate the ballot selections and selection limits on the server.</li><li>In one atomic transaction, create the participation marker and protected ballot record; abort the transaction if uniqueness fails.</li><li>Commit and return a non-revealing confirmation.</li><li>Use a one-time idempotency key so a retry after timeout returns the original accepted outcome rather than creating another vote.</li>
+</ol>
+<pre>-- Illustrative only; finalize after the approved voting model is known.
+ALTER TABLE participation
+  ADD CONSTRAINT one_vote_per_contest UNIQUE (contest_id, voter_ref);</pre>
+<div class="note warning"><strong>Privacy warning:</strong> Separating tables alone does not guarantee ballot secrecy. Review timestamps, insertion order, logs, backup access, database privileges, exports and operational telemetry for indirect identity-to-ballot linkage. The recommended encrypted-ballot/key-custody model needs a formal threat model and expert review before adoption.</div>
+<h3>8.4 Audit integrity</h3><ul><li>Restrict the audit writer to inserts; ordinary application roles must not update/delete audit records.</li><li>Consider an append-only external log or hash chain to make unauthorized changes detectable.</li><li>Log actor/service, time, action, target, outcome and correlation ID where appropriate.</li><li>Exclude ballot selections, credentials, session tokens and sensitive request bodies.</li><li>Provide auditors read-only access and test permissions directly.</li></ul>
+<h3>8.5 Database technology</h3><p>The source documents do not choose a database product. A relational database is required; PostgreSQL is mentioned in the role/database document as a sensible default, not a final decision. Confirm the database, hosting, backup and data-residency requirements before schema implementation.</p>
+</section>
+
+<section><h2>9. Election Workflow and State Machine</h2>
+<h3>9.1 Proposed lifecycle</h3>
+<p><strong>Draft → Pending Approval → Scheduled → Open → Closed → Results Pending → Approved → Published → Archived</strong></p>
+<p>Cancellation, suspension and reopening are exceptional transitions and must be explicitly defined by university policy. The system must not reopen a closed election automatically after restart or restore.</p>
+<h3>9.2 Required transition controls</h3><ul><li>Validate each transition in the application/service layer and protect critical invariants at the database layer where practical.</li><li>Record the actor, timestamp, previous state, new state, reason and approval evidence.</li><li>Opening requires approved configuration, approved voter roll/candidate list where applicable, readiness checks and required approvals.</li><li>Voting is only available within the election's configured timezone/window.</li><li>After opening, lock voter roll and election configuration unless a formally approved, logged exception applies.</li><li>Closing prevents further ballot acceptance except through a formally authorized exception process.</li><li>Counting begins only after closure and authorization.</li><li>Publication requires validation and designated approval.</li><li>Archiving makes the election read-only under the approved retention rules.</li></ul>
+<h3>9.3 Nomination workflow</h3><p>Draft/submitted → under review → approved, rejected or correction requested → resubmitted if permitted → approved candidate information published. Exact labels and allowed transitions should be finalized with the committee.</p>
+<h3>9.4 Results workflow</h3><p>Closed election → authorized count → result calculation and reconciliation → preview → approval/certification → publication → archive. Corrections create a new version with reason and approval trail.</p>
+</section>
+
+<section><h2>10. API and Integration Design</h2>
+<p>The SRS identifies integration categories but does not prescribe URL paths, protocols beyond secure communications, or a specific API style. The following is a logical endpoint inventory for planning, not a claim that these routes already exist.</p>
+<table><tr><th>API group</th><th>Representative operations</th><th>Required controls</th></tr>
+<tr><td>Authentication / users</td><td>Admin-provisioned university account activation; public registration requests for approved external roles; sign-in/out, recovery, status and role assignment</td><td>University accounts start PENDING_ACTIVATION; external requests start PENDING_REVIEW; no self-granted roles; separate account, eligibility and nomination states; scoped server-side authorization and audited decisions.</td></tr>
+<tr><td>Elections</td><td>Create/update draft, list/search, validate, submit for approval, state transition</td><td>Scope checks, state-machine validation, change history and approvals.</td></tr>
+<tr><td>Contests</td><td>Create/update contest, configure selection limits and counting method</td><td>Election scope, approved rules, configuration lock after opening.</td></tr>
+<tr><td>Voter rolls</td><td>Upload/import, preview validation, reconciliation, activate roll</td><td>Staging, duplicate detection, permission checks, export logging, post-opening lock.</td></tr>
+<tr><td>Nominations</td><td>Submit, view own status, request corrections, review, approve/reject</td><td>Candidate ownership, file validation, reviewer scope, decision reason and history.</td></tr>
+<tr><td>Voting</td><td>Get eligible ballot, submit ballot, retrieve non-revealing receipt</td><td>Strict eligibility/time/state validation, atomic uniqueness, idempotency, no selection in logs/responses.</td></tr>
+<tr><td>Counting / results</td><td>Authorize count, calculate, preview, approve, publish, create correction version</td><td>Closed-state guard, restricted counting service, independent reconciliation, approval and version history.</td></tr>
+<tr><td>Audit / incidents</td><td>Search permitted audit events, create incident, update case status</td><td>Read/write scopes, append-only audit, sensitive-data filtering.</td></tr>
+<tr><td>Reports / exports</td><td>Voter-roll reconciliation, turnout, nomination status, approved results</td><td>Role-based fields, data minimization, export audit and safe file handling.</td></tr>
+<tr><td>Operations</td><td>Health/metrics, backup status, restore workflow</td><td>Restricted access, secrets excluded, restore approvals and post-restore validation.</td></tr>
+</table>
+<h3>10.1 Integration requirements</h3><ul><li><strong>University identity provider:</strong> use approved protocols and validated claims; define account matching and fallback recovery.</li><li><strong>Student information system:</strong> use an authorized documented API or controlled import; validate freshness and reconcile records.</li><li><strong>Email/notifications:</strong> protect credentials, handle delivery failures and never include ballot choices.</li><li><strong>File exports:</strong> authorize each export, use safe filenames and only include permitted data.</li><li><strong>Monitoring/backup:</strong> alert on service, security and backup failures; test restoration before an election.</li></ul>
+<h3>10.2 API-wide rules</h3><ul><li>HTTPS/TLS for all traffic and integrations.</li><li>Validate request bodies, query parameters, uploaded files and identifiers.</li><li>Apply authentication, authorization, rate limits, safe error messages and request timeouts.</li><li>Use consistent error codes and correlation IDs without leaking secrets.</li><li>Do not accept client-provided role claims or rely on UI-only permissions.</li><li>Use idempotency for ballot submission and other retry-sensitive operations.</li></ul>
+</section>
+
+<section><h2>11. Security, Privacy and Ballot Secrecy</h2>
+<h3>11.1 Minimum controls</h3><ul><li>HTTPS/TLS and secure session lifecycle.</li><li>Server-side RBAC, scoped permissions and least-privilege database accounts.</li><li>Rate limiting and protections against common web vulnerabilities.</li><li>Secure secret management; no credentials in source control or URLs.</li><li>Input validation, upload type/size checks, safe file storage and scanning where feasible.</li><li>Mandatory approval and audit trail for sensitive actions as determined by the final policy.</li><li>Restricted logs that exclude ballots, passwords, tokens and sensitive personal data.</li><li>Encrypted, access-controlled, monitored backups.</li><li>Privacy inventory, retention schedule, access matrix and disposal process approved before launch.</li></ul>
+<h3>11.2 Separation of duties</h3><p>At a minimum, the implementation should prevent one role from both performing an action and bypassing its required approval. The role document recommends four-eyes approval for opening/closing elections, publishing results, voter-roll exceptions and role changes. Confirm the precise approval matrix before implementing it.</p>
+<h3>11.3 Ballot secrecy threat review</h3><ul><li>Verify there is no ordinary query or admin screen that links voter identity to ballot selections.</li><li>Use random ballot identifiers and avoid precise ballot timestamps where they could correlate with participation events.</li><li>Restrict ballot-table access to the voting/counting services required by the approved design.</li><li>Protect selections in storage and transit; decide whether encryption and threshold key custody are feasible and approved.</li><li>Never expose selections in logs, analytics, support tools, exports, notifications or vote receipts.</li><li>Conduct a data-flow and threat-model review with the university's security/privacy stakeholders before a live election.</li></ul>
+<h3>11.4 Incident handling</h3><ol><li>Detect and record incident without exposing ballot data.</li><li>Assign an authorized incident owner and severity.</li><li>Apply approved containment actions (for example, lock affected account or isolate a service).</li><li>Escalate to election leadership and ICT/security as policy requires.</li><li>Preserve evidence and audit actions.</li><li>Require authorized decisions for suspending, cancelling or reopening an election.</li><li>Document resolution and conduct post-incident review.</li></ol>
+</section>
+
+<section><h2>12. Implementation Phases</h2>
+<p>Build in controlled phases. Each phase should end with a review and test gate; the sequence may be adjusted after the technical stack and policy decisions are approved.</p>
+<div class="phase"><h3>Phase 0 — Policy and discovery <span class="pill">Gate 0</span></h3><ul><li>Confirm election types, voter eligibility source, voting model and counting method.</li><li>Approve role-permission matrix, separation of duties and approval workflow.</li><li>Decide authority for suspend/cancel/reopen/certify and complaint handling.</li><li>Approve identity provider, integrations, privacy/retention, hosting/data residency and recovery targets.</li><li>Document threat model, expected voter counts and peak concurrency.</li></ul><p><strong>Exit criteria:</strong> signed decisions log, approved workflow diagrams, data inventory and architecture decision record.</p></div>
+<div class="phase"><h3>Phase 1 — Architecture and foundations</h3><ul><li>Select stack, repository structure, environments, CI pipeline and database product.</li><li>Define domain models, migrations, API conventions, error handling and observability.</li><li>Implement admin-provisioned university accounts, verified activation, external-role registration review, session controls, permission middleware and audit-event foundation.</li><li>Set up secrets management, protected file storage and backup baseline.</li></ul><p><strong>Exit criteria:</strong> build/test pipeline works; protected routes and permission tests pass; environment configuration is documented.</p></div>
+<div class="phase"><h3>Phase 2 — Election and contest management</h3><ul><li>Implement election creation/editing, contest/position setup, timezone/date validation and state machine.</li><li>Implement configuration versioning, approval submission and approval queue.</li><li>Implement audit records for configuration changes and state transitions.</li></ul><p><strong>Exit criteria:</strong> invalid configurations are rejected; unapproved elections cannot open; transitions and changes are auditable.</p></div>
+<div class="phase"><h3>Phase 3 — Voter eligibility and voter roll</h3><ul><li>Implement authorized import, staging, field validation, duplicate detection and reconciliation preview.</li><li>Implement eligibility rules and activation workflow.</li><li>Implement voter-roll locking and audited exception process.</li></ul><p><strong>Exit criteria:</strong> malformed/duplicate imports are reported; no silent invalid records; only approved eligible voters receive ballots.</p></div>
+<div class="phase"><h3>Phase 4 — Candidate nominations and review</h3><ul><li>Implement nomination submission, file validation, status/history and correction resubmission.</li><li>Implement reviewer decisions with reasons and publication of approved profiles.</li><li>Enforce candidate ownership and reviewer scope on every API.</li></ul><p><strong>Exit criteria:</strong> candidates cannot alter other submissions; unapproved candidate details are not publicly published.</p></div>
+<div class="phase"><h3>Phase 5 — Voting service and ballot secrecy</h3><ul><li>Implement eligible ballot presentation, neutral instructions, review and final confirmation.</li><li>Implement atomic participation + ballot transaction, uniqueness constraint and idempotency.</li><li>Separate identity/participation and ballot selection data access; inspect logs and timestamps for linkage risks.</li><li>Implement non-revealing confirmation and immutable accepted ballot controls.</li></ul><p><strong>Exit criteria:</strong> concurrent/repeated submissions cannot create extra accepted votes; privacy review finds no ordinary path to link a named voter to selections; independent security review approves the design.</p></div>
+<div class="phase"><h3>Phase 6 — Counting, results and publication</h3><ul><li>Implement authorized post-closure count and calculation using approved rules.</li><li>Implement reconciliation, results preview, certification and publication.</li><li>Store result versions and correction/republication history.</li><li>Implement approved PDF/CSV result export if included in the initial scope.</li></ul><p><strong>Exit criteria:</strong> results match independently calculated test data; results cannot publish without approval; corrections create new versions.</p></div>
+<div class="phase"><h3>Phase 7 — Dashboards, reports, notifications and cases</h3><ul><li>Build role-specific dashboards and search/filter screens.</li><li>Implement permitted aggregate turnout, operational reports, official notices and notifications.</li><li>Implement help requests, incidents and complaints if approved for initial release.</li><li>Enforce report/export scopes and audit sensitive exports.</li></ul><p><strong>Exit criteria:</strong> reports contain only authorized fields; notifications contain no ballot choices; export actions are logged.</p></div>
+<div class="phase"><h3>Phase 8 — Security, accessibility and operational hardening</h3><ul><li>Complete security review, authorization matrix tests, privacy review and accessibility checks.</li><li>Run concurrency, idempotency, load and browser compatibility tests.</li><li>Complete encrypted backup, restore drill, rollback and incident-response exercises.</li><li>Review retention/archive/disposal settings and production monitoring alerts.</li></ul><p><strong>Exit criteria:</strong> no unresolved critical/high-severity security findings; restore drill passes; agreed performance targets and accessibility review are met or exceptions formally accepted.</p></div>
+<div class="phase"><h3>Phase 9 — User acceptance, training and launch readiness</h3><ul><li>Run stakeholder UAT against the approved acceptance criteria.</li><li>Train election administrators, committee members, support and auditors.</li><li>Prepare runbooks, election-day support rota, contingency procedures and escalation contacts.</li><li>Obtain formal go-live approval from university stakeholders.</li></ul><p><strong>Exit criteria:</strong> signed UAT, approved policies, recovery evidence, trained users and launch authorization.</p></div>
+</section>
+
+<section><h2>13. Testing and Acceptance</h2>
+<h3>13.1 Test layers</h3><table><tr><th>Test type</th><th>Coverage</th><th>Pass condition</th></tr>
+<tr><td>Unit</td><td>Validation rules, election transitions, eligibility policies, counting algorithms, permission decisions</td><td>All critical domain rules have automated coverage.</td></tr>
+<tr><td>Integration</td><td>Database constraints, transactions, identity provider, file import, notifications, backup interfaces</td><td>Components behave correctly together and failures are handled safely.</td></tr>
+<tr><td>Authorization / IDOR</td><td>Every role and scope against every protected API and record</td><td>Unauthorized access is denied server-side; cross-election/contest access is blocked.</td></tr>
+<tr><td>Voting concurrency</td><td>Simultaneous requests, duplicate clicks, network retries, timeouts, idempotency</td><td>Never exceed permitted accepted votes; retries return the original safe outcome.</td></tr>
+<tr><td>Ballot privacy</td><td>Schema, queries, logs, reports, exports, timestamps and privileged database access</td><td>Ordinary roles cannot link voter identity to choices; no ballot selections leak.</td></tr>
+<tr><td>Result reconciliation</td><td>Known test ballots and independently calculated expected totals</td><td>Results match expected totals and configured counting rules.</td></tr>
+<tr><td>Audit integrity</td><td>Attempted update/delete, permission bypass, audit sequence verification</td><td>Ordinary accounts cannot alter records; tampering is detectable where hash-chain protection is adopted.</td></tr>
+<tr><td>Import validation</td><td>Malformed files, duplicates, missing fields, oversized/unsafe uploads</td><td>Invalid records are clearly reported and not silently activated.</td></tr>
+<tr><td>Load / performance</td><td>Forecast peak concurrent voters plus agreed safety margin</td><td>Target 95% of ordinary page/API responses within 3 seconds under agreed profile, excluding external identity-provider delays.</td></tr>
+<tr><td>Accessibility</td><td>Keyboard, screen reader, contrast, zoom, mobile layouts and neutral ballot presentation</td><td>WCAG 2.2 AA target assessed with automated and manual testing.</td></tr>
+<tr><td>Recovery</td><td>Restore backup, verify election state, accepted votes, result versions and audit trail</td><td>Restore does not silently reopen a closed election, erase accepted votes or overwrite published results.</td></tr>
+<tr><td>End-to-end / UAT</td><td>Election setup through publication and archive; role-specific tasks</td><td>Stakeholders sign off against approved scenarios and requirements.</td></tr></table>
+<h3>13.2 Core acceptance checks</h3><ul class="checklist">
+<li>Unauthorized users cannot access protected pages or APIs.</li><li>A nonexistent or mismatched institutional record cannot be claimed or activated.</li><li>A pending or approved-but-not-verified external registration request grants no protected access.</li><li>Public applicants cannot self-grant roles or approve their own requests; approved grants are restricted to the reviewed scope and validity period.</li><li>A student can be both an eligible voter and an approved contender on one account; candidature requires an approved nomination for a specific position.</li><li>Suspended accounts are denied protected actions even when role assignments remain stored.</li><li>Concurrent duplicate requests and role grants are blocked by database constraints or transactions.</li><li>Election cannot open without required approvals and readiness checks.</li><li>Only eligible voters see the applicable ballot during the voting window.</li><li>Repeated/concurrent ballot submissions do not create extra accepted votes.</li><li>Ballot receipt never reveals selections.</li><li>Ordinary administrator/support/auditor queries cannot retrieve individual choices.</li><li>Results are independently reconciled, approved and versioned.</li><li>Corrections and republication leave an attributable history.</li><li>Sensitive imports, exports, role changes and state transitions are audited.</li><li>Backup restoration passes the agreed recovery test and preserves election integrity.</li><li>Security, accessibility, performance and UAT gates are documented before launch.</li>
+</ul>
+<h3>13.3 Source performance targets</h3><p>The SRS proposes 99.5% monthly availability during agreed service periods, excluding approved maintenance, and a response target of 95% of ordinary page/API responses within 3 seconds under an agreed load profile. These are proposed targets to confirm with stakeholders, not measured performance claims.</p>
+</section>
+
+<section><h2>14. Deployment and Operations</h2>
+<h3>14.1 Environments</h3><ul><li><strong>Development:</strong> isolated developer environment with synthetic test data.</li><li><strong>Test/staging:</strong> production-like configuration for integration, UAT, load and recovery drills; use masked/synthetic data.</li><li><strong>Production:</strong> restricted access, monitored, backed up and change-controlled.</li></ul>
+<h3>14.2 Release process</h3><ol><li>Review code and automated test results.</li><li>Run database migration checks and backup/rollback preparation.</li><li>Deploy to staging and run smoke, authorization and workflow tests.</li><li>Obtain release approval from authorized owner.</li><li>Deploy during an approved window; monitor health and security alerts.</li><li>Verify election state and result integrity after deployment.</li><li>Use a documented rollback plan that does not reverse accepted votes or reopen closed elections.</li></ol>
+<h3>14.3 Monitoring and alerts</h3><ul><li>Application availability, response time, error rates and database health.</li><li>Failed-login spikes, rate-limit events and unusual privileged actions.</li><li>Import/export failures, result calculation errors and state-transition denials.</li><li>Backup failures, restore failures, storage capacity and certificate expiry.</li><li>Alert data must not contain ballot selections, credentials or tokens.</li></ul>
+<h3>14.4 Backup and recovery</h3><ul><li>Encrypt backups, restrict access, monitor jobs and test restoration.</li><li>Agree recovery point objective (RPO) and recovery time objective (RTO) with the university.</li><li>Complete an observed restore drill before the first live election.</li><li>Use an approved restore procedure with post-restore validation and audit records.</li><li>Never let a restore or restart silently reopen a closed election, erase accepted votes or overwrite published results.</li></ul>
+<h3>14.5 Operational documentation</h3><ul><li>Administrator guide and role-specific user guides.</li><li>Election setup/readiness checklist.</li><li>Election-day support and incident-response runbook.</li><li>Backup/restore and disaster recovery runbook.</li><li>Access review, retention, archive and disposal procedures.</li><li>Deployment, migration, rollback and monitoring runbooks.</li></ul>
+</section>
+
+<section><h2>15. Risks and Mitigations</h2>
+<table><tr><th>Risk</th><th>Potential impact</th><th>Mitigation / owner</th></tr>
+<tr><td>Unresolved election policy</td><td>Incorrect eligibility, approvals, count or dispute outcomes</td><td>Resolve policy questions in Phase 0; election committee and management own decisions.</td></tr>
+<tr><td>Ballot identity leakage</td><td>Loss of voter trust and election legitimacy</td><td>Separate data zones, strict DB permissions, privacy threat model, log review and independent security assessment.</td></tr>
+<tr><td>Duplicate vote under concurrency</td><td>Incorrect election outcome</td><td>Atomic transaction, database uniqueness constraint, idempotency and concurrency tests.</td></tr>
+<tr><td>Administrator privilege misuse</td><td>Unauthorized changes or compromised integrity</td><td>Least privilege, separation of duties, MFA for privileged roles as approved, four-eyes approvals and immutable audit evidence.</td></tr>
+<tr><td>Incorrect voter data</td><td>Eligible voters excluded or ineligible voters included</td><td>Staging imports, reconciliation, authoritative source, freshness policy and sign-off.</td></tr>
+<tr><td>Ambiguous counting/tie rules</td><td>Disputed or incorrect results</td><td>Approve counting, tie, recount and invalid-ballot rules before election configuration is finalized.</td></tr>
+<tr><td>Service outage during voting</td><td>Voters unable to vote and potential dispute</td><td>Capacity tests, monitoring, support rota, approved contingency/suspension process and recovery objectives.</td></tr>
+<tr><td>Unsafe restore or rollback</td><td>Closed election reopened or vote/result loss</td><td>Test restore drills, preserve state and result versions, require approvals and post-restore verification.</td></tr>
+<tr><td>Privacy or retention non-compliance</td><td>Legal/policy breach and unnecessary exposure</td><td>Data inventory, minimization, approved retention and disposal rules, restricted exports and privacy review.</td></tr>
+<tr><td>Unapproved role additions</td><td>Excessive permissions or workflow confusion</td><td>Mark proposed roles clearly and approve the final matrix before enabling them.</td></tr>
+</table>
+</section>
+
+<section><h2>16. Decisions Required Before Development</h2>
+<p>These items are explicitly unresolved or dependent on university policy in the source documents. Record each answer, approver and date in a decisions register.</p>
+<table><tr><th>ID</th><th>Decision</th><th>Why it matters</th><th>Owner / status</th></tr>
+<tr><td>D-01</td><td>What is the exact approval and separation-of-duties workflow?</td><td>Controls election setup, approvals, opening, closure and result certification.</td><td>Election Committee / Open</td></tr>
+<tr><td>D-02</td><td>Who can suspend, cancel, reopen or certify an election?</td><td>Defines privileged transitions and emergency authority.</td><td>University Management / Open</td></tr>
+<tr><td>D-03</td><td>Which identity provider or voter verification method is approved?</td><td>Shapes authentication, account matching and recovery. Account lifecycle defaults: university users are admin-provisioned; external participants request scoped roles for review.</td><td>ICT / Open</td></tr>
+<tr><td>D-04</td><td>What is the authoritative voter-eligibility source, and how often can the roll change?</td><td>Defines import/integration, freshness and post-opening exceptions.</td><td>Registry / Election Committee / Open</td></tr>
+<tr><td>D-05</td><td>Which counting methods, tie, recount and invalid-ballot rules apply?</td><td>Determines ballot structure, count logic and dispute handling.</td><td>Election Committee / Open</td></tr>
+<tr><td>D-06</td><td>Is the voting model one ballot per election or one ballot per contest?</td><td>Determines uniqueness constraints and participation model.</td><td>Election Committee / Open</td></tr>
+<tr><td>D-07</td><td>Which database, hosting and deployment environment will be used?</td><td>Determines implementation details and operations.</td><td>ICT / Open</td></tr>
+<tr><td>D-08</td><td>What are expected voter counts, peak concurrency, RPO and RTO?</td><td>Determines capacity, monitoring and recovery plans.</td><td>ICT / Management / Open</td></tr>
+<tr><td>D-09</td><td>What privacy, retention, audit and data-residency obligations apply?</td><td>Determines storage, access, export, archive and disposal.</td><td>Legal / Data Protection / Open</td></tr>
+<tr><td>D-10</td><td>What procedures apply during outages, suspected compromise or a disputed election?</td><td>Prevents ad hoc decisions during a live election.</td><td>Committee / ICT / Open</td></tr>
+<tr><td>D-11</td><td>Will ballot encryption and multi-person key custody be used?</td><td>Requires specialist key management, operations and review.</td><td>Security / Committee / Open</td></tr>
+<tr><td>D-12</td><td>Which additional specialist roles are approved?</td><td>Determines account provisioning and permission boundaries.</td><td>Management / Open</td></tr>
+<tr><td>D-13</td><td>Which notification channels, export formats and integrations are in the first release?</td><td>Defines scope and third-party dependencies.</td><td>Product owner / Open</td></tr>
+</table>
+</section>
+
+<section><h2>17. Deliverables and Completion Checklist</h2>
+<h3>17.1 Development deliverables</h3><ul>
+<li>Approved requirements and decision register.</li><li>Architecture diagram and architecture decision records.</li><li>Approved role-permission matrix and workflow/state diagrams.</li><li>Database schema, migrations, data dictionary and privacy data-flow diagram.</li><li>Application source code and configuration templates.</li><li>Automated unit, integration, authorization, privacy, concurrency and end-to-end tests.</li><li>Security and accessibility review results.</li><li>Backup/restore evidence, monitoring setup and operational runbooks.</li><li>User guides, administrator guides and training material.</li><li>UAT report and formal go-live approval.</li></ul>
+<h3>17.2 Go-live checklist</h3><ul class="checklist">
+<li>University has approved election, eligibility, counting, tie, recount and dispute rules.</li><li>Final roles and approval workflow are approved and tested.</li><li>Identity provider and voter data source are verified.</li><li>Voter-roll reconciliation and candidate approval workflows are tested.</li><li>Ballot secrecy threat model and access review are approved.</li><li>Concurrency, duplicate-submission and idempotency tests pass.</li><li>Results independently reconcile with known test datasets.</li><li>Audit protections and privileged-access logging are verified.</li><li>Security findings are resolved or formally risk-accepted by authorized stakeholders.</li><li>Accessibility and load tests are complete against agreed targets.</li><li>Backup/restore drill is observed; RPO/RTO are agreed.</li><li>Monitoring, incident escalation and election-day support are ready.</li><li>Retention, archive and disposal policy is configured.</li><li>UAT is signed off and launch is formally authorized.</li>
+</ul>
+</section>
+
+<section><h2>18. Glossary and Source Alignment</h2>
+<table><tr><th>Term</th><th>Meaning in this document</th></tr>
+<tr><td>UEMS</td><td>University Election Management System.</td></tr>
+<tr><td>RBAC</td><td>Role-based access control.</td></tr>
+<tr><td>MFA</td><td>Multi-factor authentication.</td></tr>
+<tr><td>Voter roll</td><td>Approved set of people eligible to vote in an election or contest.</td></tr>
+<tr><td>Participation marker</td><td>Record that a voter has participated; it must not store ballot selections.</td></tr>
+<tr><td>Ballot</td><td>Protected record of choices, separated from voter identity.</td></tr>
+<tr><td>Idempotency</td><td>Repeated request with the same key does not create a second accepted operation.</td></tr>
+<tr><td>RPO</td><td>Recovery Point Objective — acceptable data-loss interval to be agreed.</td></tr>
+<tr><td>RTO</td><td>Recovery Time Objective — acceptable recovery duration to be agreed.</td></tr>
+<tr><td>Four-eyes approval</td><td>High-impact action requires review/approval by a second authorized person; proposed in the role document.</td></tr>
+</table>
+<h3>Source alignment</h3><ul>
+<li><strong>Primary source:</strong> University Election Management System SRS v1.0, dated 15 October 2026. It defines product scope, roles, functional requirements FR-001 onward, interfaces, logical data entities, non-functional targets, business rules, acceptance and open decisions.</li>
+<li><strong>Supporting source:</strong> UEMS User Roles, Responsibilities and Pages. It derives page maps from the SRS and recommends additional roles, security rules and a database design using separate identity, election configuration, voting, and results/audit zones.</li>
+<li><strong>Implementation choices not fixed by the sources:</strong> concrete framework, language, route names, hosting provider, database product, schema implementation details and deployment topology.</li>
+<li><strong>Approval required:</strong> recommended additional roles, mandatory MFA scope, four-eyes approvals, ballot encryption/key custody, and the final voting/approval policy.</li>
+</ul>
+<div class="note"><strong>Final note:</strong> This document is an implementation blueprint, not evidence that the system has been built, tested or certified. Production readiness can only be claimed after implementation, documented verification, stakeholder approval and the required security/privacy reviews.</div>
+</section>
+<footer>University Election Management System (UEMS) — Development Document v1.0 · Draft for stakeholder review · Prepared 19 October 2026</footer>
+</main></body></html>
