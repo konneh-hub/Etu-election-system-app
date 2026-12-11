@@ -5,9 +5,9 @@ import { SignInForm } from "./sign-in-form";
 export default function SignInPage() {
   return <PublicLayout>
     <PageIntro title="Sign in" description="Access the election services assigned to your university account." />
-    <section className="content-section">
-      <div className="container" style={{ maxWidth: 720 }}>
-        <div className="prose-panel">
+    <section className="content-section auth-section">
+      <div className="container auth-container">
+        <div className="prose-panel auth-panel">
           <div style={{ display: "flex", alignItems: "center", gap: 14, marginBottom: 20 }}>
             <Image src="/etu.jpg" alt="ETU-SL crest" width={52} height={52} style={{ objectFit: "contain" }} />
             <div><p className="eyebrow" style={{ marginBottom: 4 }}>Authorized access</p><h2 style={{ marginBottom: 0 }}>University account sign in</h2></div>
